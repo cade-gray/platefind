@@ -25,6 +25,27 @@ import type { BoardPlate } from "./types";
 type Filter = "all" | "found" | "missing" | "nearby";
 type MapView = "all" | "us" | "ca" | "mx";
 
+const MAP_VIEW_LABEL: Record<MapView, string> = { all: "All", us: "USA", ca: "Canada", mx: "Mexico" };
+
+/** Apply the Found/Missing/Nearby chip and the search box to a list of plates. */
+function searchAndFilter(plates: BoardPlate[], filter: Filter, nearbyCodes: Set<string>, query: string) {
+  const needle = query.trim().toLowerCase();
+  const inFilter = plates.filter((plate) => {
+    if (filter === "found" && !plate.found) return false;
+    if (filter === "missing" && plate.found) return false;
+    if (filter === "nearby" && !(plate.code && nearbyCodes.has(plate.code))) return false;
+    return true;
+  });
+  if (!needle) return inFilter;
+  // Rank matches so state names win over slogans and descriptions; the sort
+  // is stable, so plates in the same tier keep their alphabetical order.
+  return inFilter
+    .map((plate) => ({ plate, rank: searchRank(plate, needle) }))
+    .filter(({ rank }) => rank !== null)
+    .sort((a, b) => (a.rank as number) - (b.rank as number))
+    .map(({ plate }) => plate);
+}
+
 export default function App() {
   const { theme, toggle: toggleTheme } = useTheme();
   const { plates, savedAt, status, refresh } = usePlates();
@@ -106,23 +127,24 @@ export default function App() {
     if (filter === "nearby" && !nearbyReady) setFilter("all");
   }, [filter, nearbyReady]);
 
-  const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const inFilter = board.filter((plate) => {
-      if (filter === "found" && !plate.found) return false;
-      if (filter === "missing" && plate.found) return false;
-      if (filter === "nearby" && !(plate.code && nearbyCodes.has(plate.code))) return false;
-      return true;
-    });
-    if (!needle) return inFilter;
-    // Rank matches so state names win over slogans and descriptions; the sort
-    // is stable, so plates in the same tier keep their alphabetical order.
-    return inFilter
-      .map((plate) => ({ plate, rank: searchRank(plate, needle) }))
-      .filter(({ rank }) => rank !== null)
-      .sort((a, b) => (a.rank as number) - (b.rank as number))
-      .map(({ plate }) => plate);
-  }, [board, filter, nearbyCodes, query]);
+  // The map tab scopes the list too: picking USA, Canada or Mexico narrows the
+  // plates below (and their counts) to that country; All leaves everything in.
+  const scoped = useMemo(
+    () => (mapView === "all" ? board : board.filter((plate) => countryOf(plate.code) === mapView)),
+    [board, mapView],
+  );
+  const scopedFound = scoped.filter((plate) => plate.found).length;
+  const scopedNearby = scoped.filter((plate) => plate.code && nearbyCodes.has(plate.code)).length;
+
+  const visible = useMemo(() => searchAndFilter(scoped, filter, nearbyCodes, query), [scoped, filter, nearbyCodes, query]);
+  // When a search comes up empty in one country, say whether the other tabs have it
+  const elsewhere = useMemo(
+    () =>
+      mapView !== "all" && query.trim() && visible.length === 0
+        ? searchAndFilter(board, filter, nearbyCodes, query).length
+        : 0,
+    [board, filter, mapView, nearbyCodes, query, visible.length],
+  );
 
   // Only a fresh find gets the confirmation toast — unmarking one (whether by
   // tapping it again or hitting Undo) shouldn't pop up anything of its own.
@@ -138,10 +160,10 @@ export default function App() {
   };
 
   const filters: Array<{ key: Filter; label: string }> = [
-    { key: "all", label: `All ${board.length}` },
-    { key: "found", label: `Found ${foundCount}` },
-    { key: "missing", label: `Missing ${board.length - foundCount}` },
-    ...(nearbyReady ? [{ key: "nearby" as const, label: `Nearby ${nearbyCodes.size}` }] : []),
+    { key: "all", label: `${MAP_VIEW_LABEL[mapView]} ${scoped.length}` },
+    { key: "found", label: `Found ${scopedFound}` },
+    { key: "missing", label: `Missing ${scoped.length - scopedFound}` },
+    ...(nearbyReady ? [{ key: "nearby" as const, label: `Nearby ${scopedNearby}` }] : []),
   ];
 
   return (
@@ -222,10 +244,10 @@ export default function App() {
               >
                 {(
                   [
-                    { key: "all", label: "All", ...countryCounts.all },
-                    { key: "us", label: "USA", ...countryCounts.us },
-                    { key: "ca", label: "Canada", ...countryCounts.ca },
-                    { key: "mx", label: "Mexico", ...countryCounts.mx },
+                    { key: "all", label: MAP_VIEW_LABEL.all, ...countryCounts.all },
+                    { key: "us", label: MAP_VIEW_LABEL.us, ...countryCounts.us },
+                    { key: "ca", label: MAP_VIEW_LABEL.ca, ...countryCounts.ca },
+                    { key: "mx", label: MAP_VIEW_LABEL.mx, ...countryCounts.mx },
                   ] as const
                 )
                   .filter(({ key, total }) => key === "all" || key === "us" || total > 0)
@@ -346,9 +368,9 @@ export default function App() {
           </div>
 
           <span className="ml-auto hidden text-[13.5px] font-semibold text-ink-3 sm:inline">
-            {visible.length === board.length
-              ? `Showing all ${board.length}`
-              : `Showing ${visible.length} of ${board.length}`}
+            {visible.length === scoped.length
+              ? `Showing all ${scoped.length}`
+              : `Showing ${visible.length} of ${scoped.length}`}
           </span>
         </div>
 
@@ -377,11 +399,22 @@ export default function App() {
             board.length > 0 && (
               <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border border-line bg-surface px-6 py-16 text-center">
                 <h3 className="text-lg font-semibold">
-                  {query ? `Nothing matches “${query}”` : "Nothing here yet"}
+                  {query
+                    ? `Nothing matches “${query}”${mapView === "all" ? "" : ` in ${MAP_VIEW_LABEL[mapView]}`}`
+                    : "Nothing here yet"}
                 </h3>
                 <p className="mt-2 max-w-sm text-sm text-ink-2">
                   Try a state or province, a slogan like “Live Free or Die”, or clear the filter.
                 </p>
+                {elsewhere > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setMapView("all")}
+                    className="mt-4 flex h-11 items-center rounded-lg border border-accent-line bg-accent-soft px-4 text-sm font-semibold text-accent transition-colors hover:border-accent"
+                  >
+                    Show {elsewhere} in all countries
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {

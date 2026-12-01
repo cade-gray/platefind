@@ -38,7 +38,7 @@ export function ProgressPanel({
 
   return (
     <div className="flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6">
-      <p className="text-[11.5px] font-bold uppercase tracking-[0.08em] text-ink-3">Your trip</p>
+      <p className="text-[11.5px] font-bold uppercase tracking-[0.08em] text-ink-3">Plates found</p>
 
       <div className="relative mx-auto my-4 size-[168px]">
         <svg viewBox="0 0 168 168" className="size-full" aria-hidden="true">
