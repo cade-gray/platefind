@@ -13,6 +13,7 @@ signal.
 | Lint | `npm run lint` |
 | Typecheck + build | `npm run build` (`tsc -b && vite build`) |
 | Regenerate map data | `npm run build:map` |
+| Regenerate app icons | `npm run build:icons` |
 
 `npm run build` is the typecheck — there is no separate `tsc --noEmit` script. Run
 lint and build before opening a PR; CI runs both on every pull request.

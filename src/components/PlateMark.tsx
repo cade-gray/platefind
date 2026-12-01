@@ -1,36 +1,32 @@
-import type { CSSProperties } from "react";
+import markUrl from "../assets/plate-mark.svg";
 
 interface PlateMarkProps {
   className?: string;
 }
 
 /**
- * The PlateFind wordmark, set as an embossed license plate.
+ * The PlateFind logo: the app icon (a plate with a check mark, "plate found")
+ * beside the wordmark. The icon is the same file the favicon and home-screen
+ * icons are generated from (scripts/build-icons.mjs), and it is small enough
+ * that Vite inlines it, so the header still draws with no network.
  *
- * Everything scales off one custom property so the mark shrinks on a phone
- * without needing a second copy in the DOM — display lives in the .platemark
- * class so callers can't collide with it.
+ * Both halves scale with the viewport so the header fits a 320px phone.
  */
 export function PlateMark({ className = "" }: PlateMarkProps) {
   return (
-    <div
-      className={`platemark ${className}`}
-      style={
-        {
-          "--pm": "clamp(16px, 4.2vw, 25px)",
-          padding: "calc(var(--pm) * 0.24) calc(var(--pm) * 0.72) calc(var(--pm) * 0.28)",
-        } as CSSProperties
-      }
-    >
-      <div
-        className="font-semibold text-plate-ink/70"
-        style={{ fontSize: "max(6.5px, calc(var(--pm) * 0.32))", letterSpacing: "0.2em" }}
+    <div className={`flex items-center gap-[clamp(8px,2.2vw,11px)] ${className}`}>
+      <img
+        src={markUrl}
+        alt=""
+        aria-hidden="true"
+        className="size-[clamp(30px,8.5vw,38px)] shrink-0 rounded-[24%] shadow-[0_1px_2px_rgba(0,0,0,0.18)]"
+      />
+      <span
+        className="font-display font-bold leading-none tracking-[-0.025em] text-ink"
+        style={{ fontSize: "clamp(20px, 5.6vw, 26px)" }}
       >
-        U · S · A ROAD TRIP
-      </div>
-      <div className="platemark-word" style={{ fontSize: "var(--pm)" }}>
-        PLATEFIND
-      </div>
+        Plate<span className="text-accent">Find</span>
+      </span>
     </div>
   );
 }
