@@ -171,6 +171,15 @@ export default function App() {
           <ProgressPanel
             found={foundCount}
             total={board.length}
+            breakdown={
+              countryCounts.ca.total > 0
+                ? [
+                    { label: "North America", ...countryCounts.all },
+                    { label: "USA", ...countryCounts.us },
+                    { label: "Canada", ...countryCounts.ca },
+                  ]
+                : []
+            }
             lastFound={lastFound}
             nearby={nearby}
             plateFor={(code) => byCode.get(code)}

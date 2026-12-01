@@ -3,9 +3,17 @@ import { RefreshIcon } from "./Icons";
 import type { Nearby } from "../hooks/useNearby";
 import type { BoardPlate } from "../types";
 
+export interface TripCount {
+  label: string;
+  found: number;
+  total: number;
+}
+
 interface ProgressPanelProps {
   found: number;
   total: number;
+  /** Per-region tallies; empty while the list only holds one country. */
+  breakdown: TripCount[];
   lastFound: BoardPlate | null;
   nearby: Nearby;
   plateFor: (code: string) => BoardPlate | undefined;
@@ -19,6 +27,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 export function ProgressPanel({
   found,
   total,
+  breakdown,
   lastFound,
   nearby,
   plateFor,
@@ -55,6 +64,37 @@ export function ProgressPanel({
       <p className="text-center text-[15.5px] font-semibold">
         {total > 0 && found >= total ? "Every plate found" : `${Math.max(total - found, 0)} plates to go`}
       </p>
+
+      {breakdown.length > 0 && (
+        // Stacked rows rather than side-by-side tiles: "North America" needs
+        // the width, and rows stay legible down to a 320px phone.
+        <dl className="mt-4 flex flex-col gap-2.5" aria-label="Plates found by region">
+          {breakdown.map(({ label, found: done, total: of }) => (
+            <div key={label}>
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-[13px] font-semibold text-ink-2">{label}</dt>
+                <dd className="font-display text-[13px] font-bold tabular-nums">
+                  {done}
+                  <span className="text-ink-3"> / {of}</span>
+                </dd>
+              </div>
+              <div
+                className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-3"
+                role="progressbar"
+                aria-label={`${label}: ${done} of ${of} found`}
+                aria-valuemin={0}
+                aria-valuemax={of}
+                aria-valuenow={done}
+              >
+                <div
+                  className="h-full rounded-full bg-accent"
+                  style={{ width: `${of > 0 ? (done / of) * 100 : 0}%`, transition: "width .35s ease" }}
+                />
+              </div>
+            </div>
+          ))}
+        </dl>
+      )}
 
       <div className="my-5 h-px bg-line" />
 
