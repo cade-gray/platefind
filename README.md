@@ -3,8 +3,10 @@
 ## License Plate Hunting Game
 
 On a road trip, the game is to spot a license plate from every US state before
-the trip ends. PlateFind is the scorecard: all fifty states plus D.C., what is
-printed on each plate, and how far you have got.
+the trip ends. PlateFind is the scorecard: all fifty states plus D.C., Canada's
+ten provinces and three territories, what is printed on each plate, and how far
+you have got. The map and the "nearby" hints cover the US only; Canadian plates
+are checked off from the list.
 
 - React 19 + Vite, styled with Tailwind CSS v4
 - Plate data comes from the Go API at `api.platefind.app`

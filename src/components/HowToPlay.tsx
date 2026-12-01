@@ -7,8 +7,8 @@ const STEPS = [
     body: "Every plate counts — parked, passing, or three lanes over. House rules decide whether the one in the rest-stop parking lot is fair game.",
   },
   {
-    title: "Tap the state the moment you call it",
-    body: "Hit it on the map or find its plate in the list. Fifty states plus D.C., and the map fills in behind you as the miles go by.",
+    title: "Tap the plate the moment you call it",
+    body: "Hit a state on the map or find its plate in the list. Fifty states plus D.C., Canada’s ten provinces and three territories, and the map fills in behind you as the miles go by.",
   },
   {
     title: "Let it tell you what's around",
@@ -30,7 +30,7 @@ export function HowToPlay({ open, onClose }: HowToPlayProps) {
     <Modal open={open} onClose={onClose} labelledBy="how-title">
       <p className="text-[11.5px] font-bold uppercase tracking-[0.08em] text-accent">The game</p>
       <h2 id="how-title" className="mt-1.5 pr-12 text-2xl font-bold sm:text-[26px]">
-        Spot a plate from every state
+        Spot a plate from every state and province
       </h2>
       <p className="mt-3.5 text-[15px] leading-relaxed text-ink-2">
         It is the oldest road trip game there is. Somewhere between the on-ramp and the motel, someone shouts

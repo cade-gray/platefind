@@ -37,7 +37,7 @@ export default function App() {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    document.title = "PlateFind — find a plate from every state";
+    document.title = "PlateFind — find a plate from every state and province";
   }, []);
 
   const board = useMemo<BoardPlate[]>(() => {
@@ -208,7 +208,7 @@ export default function App() {
                 setSearchFocused(true);
               }}
               onBlur={() => setSearchFocused(false)}
-              placeholder="Search a state, slogan or design"
+              placeholder="Search a state, province, slogan or design"
               aria-label="Search plates"
               className="h-11 w-full rounded-lg border border-line-2 bg-surface pl-11 pr-10 text-base outline-none transition-shadow placeholder:text-ink-3 focus:border-accent focus:ring-[3px] focus:ring-accent-soft sm:text-[14.5px]"
             />
@@ -277,7 +277,7 @@ export default function App() {
                   {query ? `Nothing matches “${query}”` : "Nothing here yet"}
                 </h3>
                 <p className="mt-2 max-w-sm text-sm text-ink-2">
-                  Try a state name, a slogan like “Live Free or Die”, or clear the filter.
+                  Try a state or province, a slogan like “Live Free or Die”, or clear the filter.
                 </p>
                 <button
                   type="button"
