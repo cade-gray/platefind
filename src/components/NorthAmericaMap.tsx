@@ -4,9 +4,9 @@ import { MapShapes } from "./MapShapes";
 type NorthAmericaMapProps = Omit<Parameters<typeof MapShapes>[0], "paths">;
 
 /**
- * Both countries on one board, for seeing the whole trip at a glance. It has
- * no callout tags: at this scale the smallest states are specks, so the USA
- * and Canada views, with their tags, are where you go to tap those.
+ * All three countries on one board, for seeing the whole trip at a glance. It
+ * has no callout tags: at this scale the smallest states are specks, so the
+ * single-country views, with their tags, are where you go to tap those.
  */
 export function NorthAmericaMap({ found, nearby, available, onToggle }: NorthAmericaMapProps) {
   const { width, height } = NORTH_AMERICA_VIEWBOX;
@@ -19,7 +19,7 @@ export function NorthAmericaMap({ found, nearby, available, onToggle }: NorthAme
       // like the Canada board so the card doesn't tower over the list.
       className="mx-auto block h-auto max-h-[640px] w-full"
       role="group"
-      aria-label="Map of the United States and Canada showing which plates you have found"
+      aria-label="Map of the United States, Canada and Mexico showing which plates you have found"
     >
       <rect className="map-inset" x={x} y={y} width={w} height={h} rx={10} />
       <MapShapes paths={NORTH_AMERICA_PATHS} found={found} nearby={nearby} available={available} onToggle={onToggle} />

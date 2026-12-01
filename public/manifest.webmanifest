@@ -1,7 +1,7 @@
 {
   "name": "PlateFind",
   "short_name": "PlateFind",
-  "description": "Track a license plate from every US state and Canadian province on your next road trip.",
+  "description": "Track a license plate from every US state, Canadian province and Mexican state on your next road trip.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f4f6f5",

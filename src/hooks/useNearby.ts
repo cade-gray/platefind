@@ -7,7 +7,7 @@ export type NearbyStatus =
   | "locating"
   | "ready"
   | "denied"
-  | "outside" // located, but nowhere near the US or Canada
+  | "outside" // located, but nowhere near the US, Canada or Mexico
   | "error";
 
 export interface Nearby {

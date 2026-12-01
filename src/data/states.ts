@@ -35,10 +35,25 @@ export const PROVINCE_NAMES: Record<string, string> = {
   SK: "Saskatchewan", YT: "Yukon",
 };
 
+/**
+ * Mexico's 31 states and its capital, keyed by ISO 3166-2 code. Three letters
+ * so they can never collide with a US or Canadian postal code (Natural Earth's
+ * own two-letter codes would: BC is both British Columbia and Baja California).
+ */
+export const MEXICO_NAMES: Record<string, string> = {
+  AGU: "Aguascalientes", BCN: "Baja California", BCS: "Baja California Sur", CAM: "Campeche",
+  CHP: "Chiapas", CHH: "Chihuahua", COA: "Coahuila", COL: "Colima", CMX: "Ciudad de México",
+  DUR: "Durango", GUA: "Guanajuato", GRO: "Guerrero", HID: "Hidalgo", JAL: "Jalisco",
+  MEX: "Estado de México", MIC: "Michoacán", MOR: "Morelos", NAY: "Nayarit", NLE: "Nuevo León",
+  OAX: "Oaxaca", PUE: "Puebla", QUE: "Querétaro", ROO: "Quintana Roo", SLP: "San Luis Potosí",
+  SIN: "Sinaloa", SON: "Sonora", TAB: "Tabasco", TAM: "Tamaulipas", TLA: "Tlaxcala",
+  VER: "Veracruz", YUC: "Yucatán", ZAC: "Zacatecas",
+};
+
 const normalise = (value: string) => value.toLowerCase().replace(/[^a-z]/g, "");
 
 const BY_NAME: Record<string, string> = {};
-for (const [code, name] of Object.entries({ ...STATE_NAMES, ...PROVINCE_NAMES })) {
+for (const [code, name] of Object.entries({ ...STATE_NAMES, ...PROVINCE_NAMES, ...MEXICO_NAMES })) {
   BY_NAME[normalise(name)] = code;
   BY_NAME[normalise(code)] = code;
 }
@@ -48,15 +63,30 @@ for (const alias of ["washingtondc", "washingtondistrictofcolumbia", "dc", "dist
 }
 // normalise() drops accented letters, so "Québec" arrives as "qubec"
 Object.assign(BY_NAME, { qubec: "QC", pei: "PE", nwt: "NT", newfoundland: "NL" });
+// Mexico City was the Distrito Federal until 2016; the State of Mexico goes by
+// several names. normalise() drops accented letters, as above.
+Object.assign(BY_NAME, {
+  distritofederal: "CMX", cdmx: "CMX", mexicocity: "CMX", ciudaddemexico: "CMX",
+  stateofmexico: "MEX", edomex: "MEX", estadodemexico: "MEX",
+});
+
+export type Country = "us" | "ca" | "mx";
 
 /** Display name for a state or province code, falling back to the code itself. */
 export function placeName(code: string): string {
-  return STATE_NAMES[code] ?? PROVINCE_NAMES[code] ?? code;
+  return STATE_NAMES[code] ?? PROVINCE_NAMES[code] ?? MEXICO_NAMES[code] ?? code;
+}
+
+/** Which country's map a code belongs on. Unknown codes count as US. */
+export function countryOf(code: string | null | undefined): Country {
+  if (code && code in PROVINCE_NAMES) return "ca";
+  if (code && code in MEXICO_NAMES) return "mx";
+  return "us";
 }
 
 /** Whether a code belongs on the Canada map rather than the US one. */
 export function isProvince(code: string | null | undefined): boolean {
-  return Boolean(code && code in PROVINCE_NAMES);
+  return countryOf(code) === "ca";
 }
 
 /** Resolve an API state string to a postal code, or null if we can't place it. */

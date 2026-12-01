@@ -1,7 +1,7 @@
 # PlateFind
 
-A single-page React 19 + Vite + Tailwind v4 app for tracking US and Canadian license
-plates spotted by state or province. No router, no backend: progress lives in
+A single-page React 19 + Vite + Tailwind v4 app for tracking US, Canadian and
+Mexican license plates spotted by state or province. No router, no backend: progress lives in
 `localStorage` and `public/sw.js` caches the app shell so the board opens with no
 signal.
 
