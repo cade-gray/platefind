@@ -1,8 +1,9 @@
 # PlateFind
 
-A single-page React 19 + Vite + Tailwind v4 app for tracking US license plates spotted
-by state. No router, no backend: progress lives in `localStorage` and `public/sw.js`
-caches the app shell so the board opens with no signal.
+A single-page React 19 + Vite + Tailwind v4 app for tracking US and Canadian license
+plates spotted by state or province. No router, no backend: progress lives in
+`localStorage` and `public/sw.js` caches the app shell so the board opens with no
+signal.
 
 ## Commands
 
@@ -11,7 +12,7 @@ caches the app shell so the board opens with no signal.
 | Dev server | `npm run dev` |
 | Lint | `npm run lint` |
 | Typecheck + build | `npm run build` (`tsc -b && vite build`) |
-| Regenerate map data | `node scripts/build-map-data.mjs` |
+| Regenerate map data | `npm run build:map` |
 
 `npm run build` is the typecheck — there is no separate `tsc --noEmit` script. Run
 lint and build before opening a PR; CI runs both on every pull request.

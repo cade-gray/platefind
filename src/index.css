@@ -209,8 +209,14 @@
     stroke-width: 1.2;
   }
 
+  .map-inset { fill: none; stroke: var(--color-tile-line); stroke-width: 1; }
   .callout-line { stroke: var(--color-tile-line); stroke-width: 1; fill: none; }
   .callout-box { fill: var(--color-tile); stroke: var(--color-tile-line); stroke-width: 1; transition: fill 0.15s; }
+  /* A clicked tag keeps focus, which would leave the browser's ring behind.
+     Drop it, and show keyboard focus on the tag's own border instead. */
+  .callout { outline: none; }
+  .callout:focus-visible { outline: none; }
+  .callout:focus-visible .callout-box { stroke: var(--color-accent); stroke-width: 3; }
   .callout:hover .callout-box { fill: var(--color-tile-hover); stroke: var(--color-ink-3); }
   .callout[data-found="true"] .callout-box { fill: var(--color-accent); stroke: var(--color-accent); }
   .callout-label {

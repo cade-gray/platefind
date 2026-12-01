@@ -24,10 +24,9 @@ export const STATE_NAMES: Record<string, string> = {
 export const ALL_CODES = Object.keys(STATE_NAMES);
 
 /**
- * Canadian provinces and territories. Kept apart from STATE_NAMES because the
- * map and the nearby lookup only know US geography; a province still gets a
- * code so its plate has a colourway and a fallback thumbnail. None of these
- * codes collide with a US one.
+ * Canadian provinces and territories. Kept apart from STATE_NAMES because each
+ * table drives its own map (UsMap / CanadaMap). None of these codes collide
+ * with a US one, so the nearby lookup and the plate list can mix them freely.
  */
 export const PROVINCE_NAMES: Record<string, string> = {
   AB: "Alberta", BC: "British Columbia", MB: "Manitoba", NB: "New Brunswick",
@@ -49,6 +48,16 @@ for (const alias of ["washingtondc", "washingtondistrictofcolumbia", "dc", "dist
 }
 // normalise() drops accented letters, so "Québec" arrives as "qubec"
 Object.assign(BY_NAME, { qubec: "QC", pei: "PE", nwt: "NT", newfoundland: "NL" });
+
+/** Display name for a state or province code, falling back to the code itself. */
+export function placeName(code: string): string {
+  return STATE_NAMES[code] ?? PROVINCE_NAMES[code] ?? code;
+}
+
+/** Whether a code belongs on the Canada map rather than the US one. */
+export function isProvince(code: string | null | undefined): boolean {
+  return Boolean(code && code in PROVINCE_NAMES);
+}
 
 /** Resolve an API state string to a postal code, or null if we can't place it. */
 export function codeForState(state: string): string | null {
