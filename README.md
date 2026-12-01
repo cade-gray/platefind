@@ -72,6 +72,22 @@ same points and no seams open between them, then projected with Albers USA,
 which is what puts Alaska and Hawaii in their insets. Alaska is simplified far
 harder on its own — it borders nothing, so it cannot open a seam.
 
+### Logo and app icons
+
+The logo is a plate with a check mark ("plate found") on a green tile, in
+`src/assets/plate-mark.svg`. The header imports it directly (Vite inlines it,
+so it draws offline), and every other icon is generated from that one file:
+
+```bash
+npm run build:icons
+```
+
+This writes `public/favicon.svg`, `apple-touch-icon.png` (180px), `icon-192.png`,
+`icon-512.png` and `icon-maskable-512.png`, which keeps the mark inside
+Android's safe zone so a circle or squircle mask never clips it. The PNGs are
+rendered with resvg in pure Node, so they come out identical on any machine.
+Edit the SVG and rerun; don't edit the generated files.
+
 ### Design
 
 `design/` holds the multi-artboard design canvas the redesign came from, plus

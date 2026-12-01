@@ -41,10 +41,6 @@
   --color-tile-line: #c9d2cd;
   --color-tile-ink: #77847c;
 
-  --color-plate-face: #f2f1ea;
-  --color-plate-edge: #d6d4c9;
-  --color-plate-screw: #c2c0b3;
-  --color-plate-ink: #00a35c;
 
   --shadow-card: 0 1px 2px rgba(15, 26, 21, 0.05), 0 10px 26px -16px rgba(15, 26, 21, 0.3);
 }
@@ -80,9 +76,6 @@
   --color-tile-ink: #7d8b83;
 
   /* a plate is a physical object: it stays light even at night */
-  --color-plate-face: #e6e8e1;
-  --color-plate-edge: #a9afa5;
-  --color-plate-screw: #989e94;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 32px -18px rgba(0, 0, 0, 0.9);
 }
@@ -125,36 +118,6 @@
 
 @layer components {
   /* --- the wordmark is a license plate --- */
-  .platemark {
-    display: inline-block;
-    position: relative;
-    border-radius: 9px;
-    text-align: center;
-    background: var(--color-plate-face);
-    border: 2px solid var(--color-plate-edge);
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.16);
-  }
-  .platemark::before,
-  .platemark::after {
-    content: "";
-    position: absolute;
-    top: 0.5em;
-    width: 5px;
-    height: 5px;
-    border-radius: 999px;
-    background: var(--color-plate-screw);
-  }
-  .platemark::before { left: 9px; }
-  .platemark::after { right: 9px; }
-  .platemark-word {
-    font-family: var(--font-mono);
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    color: var(--color-plate-ink);
-    line-height: 1.1;
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6), 0 -1px 0 rgba(0, 0, 0, 0.13);
-  }
-
   /* --- dark mode is a headlight switch --- */
   .headlight {
     position: relative;
