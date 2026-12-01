@@ -12,6 +12,7 @@ import { StateFoundToast } from "./components/StateFoundToast";
 import { UsMap } from "./components/UsMap";
 import { codeForState, plateColors, plateEdge } from "./data/states";
 import { savedAtLabel } from "./lib/savedAt";
+import { searchRank } from "./lib/searchRank";
 import { useFoundPlates } from "./hooks/useFoundPlates";
 import { useNearby } from "./hooks/useNearby";
 import { usePlates } from "./hooks/usePlates";
@@ -76,13 +77,20 @@ export default function App() {
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return board.filter((plate) => {
+    const inFilter = board.filter((plate) => {
       if (filter === "found" && !plate.found) return false;
       if (filter === "missing" && plate.found) return false;
       if (filter === "nearby" && !(plate.code && nearbyCodes.has(plate.code))) return false;
-      if (!needle) return true;
-      return `${plate.state} ${plate.design_name} ${plate.design_description}`.toLowerCase().includes(needle);
+      return true;
     });
+    if (!needle) return inFilter;
+    // Rank matches so state names win over slogans and descriptions; the sort
+    // is stable, so plates in the same tier keep their alphabetical order.
+    return inFilter
+      .map((plate) => ({ plate, rank: searchRank(plate, needle) }))
+      .filter(({ rank }) => rank !== null)
+      .sort((a, b) => (a.rank as number) - (b.rank as number))
+      .map(({ plate }) => plate);
   }, [board, filter, nearbyCodes, query]);
 
   // Only a fresh find gets the confirmation toast — unmarking one (whether by
