@@ -210,6 +210,7 @@
   }
 
   .map-inset { fill: none; stroke: var(--color-tile-line); stroke-width: 1; }
+  .callout-dot { fill: var(--color-ink-3); }
   .callout-line { stroke: var(--color-tile-line); stroke-width: 1; fill: none; }
   .callout-box { fill: var(--color-tile); stroke: var(--color-tile-line); stroke-width: 1; transition: fill 0.15s; }
   /* A clicked tag keeps focus, which would leave the browser's ring behind.

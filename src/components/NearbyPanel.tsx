@@ -84,7 +84,7 @@ export function NearbyPanel({ nearby, plateFor, onToggle }: NearbyPanelProps) {
   if (nearby.status === "outside" || !nearby.code) {
     return (
       <Shell>
-        <p className={HINT}>You are off the map — no states or provinces within range of here.</p>
+        <p className={HINT}>You are off the map — nothing in the US, Canada or Mexico within range of here.</p>
       </Shell>
     );
   }

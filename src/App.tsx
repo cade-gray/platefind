@@ -10,9 +10,10 @@ import { PlateMark } from "./components/PlateMark";
 import { ProgressPanel } from "./components/ProgressPanel";
 import { StateFoundToast } from "./components/StateFoundToast";
 import { CanadaMap } from "./components/CanadaMap";
+import { MexicoMap } from "./components/MexicoMap";
 import { NorthAmericaMap } from "./components/NorthAmericaMap";
 import { UsMap } from "./components/UsMap";
-import { codeForState, isProvince, plateColors, plateEdge } from "./data/states";
+import { codeForState, countryOf, plateColors, plateEdge } from "./data/states";
 import { savedAtLabel } from "./lib/savedAt";
 import { searchRank } from "./lib/searchRank";
 import { useFoundPlates } from "./hooks/useFoundPlates";
@@ -22,7 +23,7 @@ import { useTheme } from "./hooks/useTheme";
 import type { BoardPlate } from "./types";
 
 type Filter = "all" | "found" | "missing" | "nearby";
-type MapView = "all" | "us" | "ca";
+type MapView = "all" | "us" | "ca" | "mx";
 
 export default function App() {
   const { theme, toggle: toggleTheme } = useTheme();
@@ -41,7 +42,7 @@ export default function App() {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    document.title = "PlateFind — find a plate from every state and province";
+    document.title = "PlateFind — find a plate from all of North America";
   }, []);
 
   const board = useMemo<BoardPlate[]>(() => {
@@ -73,20 +74,25 @@ export default function App() {
   const detail = board.find((plate) => plate.id === detailId) ?? null;
   const justFound = board.find((plate) => plate.id === justFoundId) ?? null;
 
-  // Follow the border: on a single-country view, crossing into a province shows
-  // Canada and crossing back shows the US. The combined view already shows
-  // both, so it is left alone. Only reacts to a *change* of place, so a view
+  // Follow the border: on a single-country view, crossing into Canada or Mexico
+  // shows that country's map, and crossing back shows the US. The combined view
+  // already shows all three, so it is left alone. Only reacts to a *change* of place, so a view
   // you picked yourself is never overridden while you sit still.
   useEffect(() => {
     if (!nearby.code) return;
-    const here: MapView = isProvince(nearby.code) ? "ca" : "us";
+    const here: MapView = countryOf(nearby.code);
     setMapView((view) => (view === "all" ? view : here));
   }, [nearby.code]);
 
   const countryCounts = useMemo(() => {
-    const counts = { all: { found: 0, total: 0 }, us: { found: 0, total: 0 }, ca: { found: 0, total: 0 } };
+    const counts = {
+      all: { found: 0, total: 0 },
+      us: { found: 0, total: 0 },
+      ca: { found: 0, total: 0 },
+      mx: { found: 0, total: 0 },
+    };
     for (const plate of board) {
-      for (const bucket of [counts.all, isProvince(plate.code) ? counts.ca : counts.us]) {
+      for (const bucket of [counts.all, counts[countryOf(plate.code)]]) {
         bucket.total += 1;
         if (plate.found) bucket.found += 1;
       }
@@ -172,11 +178,12 @@ export default function App() {
             found={foundCount}
             total={board.length}
             breakdown={
-              countryCounts.ca.total > 0
+              countryCounts.ca.total > 0 || countryCounts.mx.total > 0
                 ? [
                     { label: "North America", ...countryCounts.all },
                     { label: "USA", ...countryCounts.us },
-                    { label: "Canada", ...countryCounts.ca },
+                    ...(countryCounts.ca.total > 0 ? [{ label: "Canada", ...countryCounts.ca }] : []),
+                    ...(countryCounts.mx.total > 0 ? [{ label: "Mexico", ...countryCounts.mx }] : []),
                   ]
                 : []
             }
@@ -207,26 +214,29 @@ export default function App() {
               </div>
             </div>
 
-            {countryCounts.ca.total > 0 && (
+            {(countryCounts.ca.total > 0 || countryCounts.mx.total > 0) && (
               <div
                 role="tablist"
                 aria-label="Which map to show"
-                className="mb-3 grid w-full grid-cols-3 gap-1 rounded-xl border border-line bg-surface-2 p-1 sm:w-auto sm:max-w-[460px]"
+                className="mb-3 flex w-full gap-1 rounded-xl border border-line bg-surface-2 p-1 sm:w-auto sm:max-w-[600px]"
               >
                 {(
                   [
                     { key: "all", label: "All", ...countryCounts.all },
                     { key: "us", label: "USA", ...countryCounts.us },
                     { key: "ca", label: "Canada", ...countryCounts.ca },
+                    { key: "mx", label: "Mexico", ...countryCounts.mx },
                   ] as const
-                ).map(({ key, label, found: done, total }) => (
+                )
+                  .filter(({ key, total }) => key === "all" || key === "us" || total > 0)
+                  .map(({ key, label, found: done, total }) => (
                   <button
                     key={key}
                     type="button"
                     role="tab"
                     aria-selected={mapView === key}
                     onClick={() => setMapView(key)}
-                    className={`flex h-12 flex-col items-center justify-center gap-0 rounded-lg border px-2 text-[13.5px] font-semibold leading-tight transition-colors sm:h-10 sm:flex-row sm:gap-2 sm:px-3 ${
+                    className={`flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0 rounded-lg border px-1 text-[13px] font-semibold leading-tight transition-colors sm:h-10 sm:flex-row sm:gap-2 sm:px-3 sm:text-[13.5px] ${
                       mapView === key
                         ? "border-line bg-surface text-ink shadow-sm"
                         : "border-transparent text-ink-2 hover:text-ink"
@@ -246,8 +256,15 @@ export default function App() {
                 {status === "loading" ? "Loading the plate list…" : "No plate list available yet."}
               </div>
             ) : (
-              <div role="tabpanel" aria-label={{ all: "USA and Canada", us: "USA", ca: "Canada" }[mapView]}>
-                {mapView === "all" && countryCounts.ca.total > 0 ? (
+              <div role="tabpanel" aria-label={{ all: "North America", us: "USA", ca: "Canada", mx: "Mexico" }[mapView]}>
+                {mapView === "mx" && countryCounts.mx.total > 0 ? (
+                  <MexicoMap
+                    found={foundCodes}
+                    nearby={nearbyCodes}
+                    available={availableCodes}
+                    onToggle={toggleByCode}
+                  />
+                ) : mapView === "all" && (countryCounts.ca.total > 0 || countryCounts.mx.total > 0) ? (
                   <NorthAmericaMap
                     found={foundCodes}
                     nearby={nearbyCodes}
