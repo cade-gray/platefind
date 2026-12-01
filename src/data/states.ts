@@ -1,9 +1,9 @@
 /**
- * State identity and plate colourways.
+ * State and province identity, and plate colourways.
  *
- * The API gives us a state *name*; the map, the geolocation lookup and the
- * colour table are all keyed by postal code, so everything funnels through
- * `codeForState`.
+ * The API gives us a state *name* (provinces ride in the same field); the
+ * map, the geolocation lookup and the colour table are all keyed by postal
+ * code, so everything funnels through `codeForState`.
  */
 
 export const STATE_NAMES: Record<string, string> = {
@@ -23,10 +23,23 @@ export const STATE_NAMES: Record<string, string> = {
 
 export const ALL_CODES = Object.keys(STATE_NAMES);
 
+/**
+ * Canadian provinces and territories. Kept apart from STATE_NAMES because the
+ * map and the nearby lookup only know US geography; a province still gets a
+ * code so its plate has a colourway and a fallback thumbnail. None of these
+ * codes collide with a US one.
+ */
+export const PROVINCE_NAMES: Record<string, string> = {
+  AB: "Alberta", BC: "British Columbia", MB: "Manitoba", NB: "New Brunswick",
+  NL: "Newfoundland and Labrador", NS: "Nova Scotia", NT: "Northwest Territories",
+  NU: "Nunavut", ON: "Ontario", PE: "Prince Edward Island", QC: "Quebec",
+  SK: "Saskatchewan", YT: "Yukon",
+};
+
 const normalise = (value: string) => value.toLowerCase().replace(/[^a-z]/g, "");
 
 const BY_NAME: Record<string, string> = {};
-for (const [code, name] of Object.entries(STATE_NAMES)) {
+for (const [code, name] of Object.entries({ ...STATE_NAMES, ...PROVINCE_NAMES })) {
   BY_NAME[normalise(name)] = code;
   BY_NAME[normalise(code)] = code;
 }
@@ -34,6 +47,8 @@ for (const [code, name] of Object.entries(STATE_NAMES)) {
 for (const alias of ["washingtondc", "washingtondistrictofcolumbia", "dc", "districtofcolumbiadc"]) {
   BY_NAME[alias] = "DC";
 }
+// normalise() drops accented letters, so "Québec" arrives as "qubec"
+Object.assign(BY_NAME, { qubec: "QC", pei: "PE", nwt: "NT", newfoundland: "NL" });
 
 /** Resolve an API state string to a postal code, or null if we can't place it. */
 export function codeForState(state: string): string | null {
@@ -97,6 +112,19 @@ export const PLATE_COLORS: Record<string, { face: string; ink: string }> = {
   WV: { face: "#f7f6f0", ink: "#1c3a68" },
   WI: { face: "#f6f4ef", ink: "#2c2c28" },
   WY: { face: "#f3f3ef", ink: "#8a2b22" },
+  AB: { face: "#faf7f7", ink: "#c8102e" },
+  BC: { face: "#f4f6fa", ink: "#1d4f9c" },
+  MB: { face: "#f3f6f0", ink: "#1b3a7a" },
+  NB: { face: "#f3f7fb", ink: "#1b3a7a" },
+  NL: { face: "#fbfbf9", ink: "#1b3a7a" },
+  NS: { face: "#f5f9fc", ink: "#1d4f9c" },
+  NT: { face: "#cfe2f2", ink: "#173a72" },
+  NU: { face: "#fbfaf3", ink: "#1b3a7a" },
+  ON: { face: "#f3f6fa", ink: "#1b3a7a" },
+  PE: { face: "#f6f9f5", ink: "#1d6b34" },
+  QC: { face: "#f3f6fb", ink: "#0d3c8c" },
+  SK: { face: "#f5f8f1", ink: "#1e6b36" },
+  YT: { face: "#f7fafc", ink: "#141414" },
 };
 
 export const DEFAULT_PLATE_COLORS = { face: "#f2f2ee", ink: "#2c2c28" };
