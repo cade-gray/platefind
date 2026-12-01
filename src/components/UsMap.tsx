@@ -1,16 +1,9 @@
 import { useMediaQuery } from "../hooks/useMediaQuery";
-import { STATE_NAMES } from "../data/states";
 import { STATE_PATHS } from "../data/usMap";
+import { shapeLabel } from "../lib/shapeLabel";
+import { MapShapes } from "./MapShapes";
 
-interface UsMapProps {
-  /** Codes already spotted. */
-  found: Set<string>;
-  /** Codes the app thinks are around you right now. */
-  nearby?: Set<string>;
-  /** Codes that exist in the plate list — anything else is not clickable. */
-  available: Set<string>;
-  onToggle: (code: string) => void;
-}
+type UsMapProps = Omit<Parameters<typeof MapShapes>[0], "paths">;
 
 /**
  * Eight states are too small to hit on a real map, so they also get a labelled
@@ -38,14 +31,6 @@ export function UsMap({ found, nearby, available, onToggle }: UsMapProps) {
   const roomForCallouts = useMediaQuery("(min-width: 768px)");
   const width = roomForCallouts ? 1000 : 870;
 
-  const codes = Object.keys(STATE_PATHS);
-
-  const label = (code: string) => {
-    const name = STATE_NAMES[code] ?? code;
-    if (!available.has(code)) return `${name} — not in the plate list`;
-    return found.has(code) ? `${name} — found, tap to unmark` : `${name} — not found yet`;
-  };
-
   return (
     <svg
       viewBox={`0 0 ${width} 560`}
@@ -53,31 +38,7 @@ export function UsMap({ found, nearby, available, onToggle }: UsMapProps) {
       role="group"
       aria-label="Map of the United States showing which plates you have found"
     >
-      <g>
-        {codes.map((code) => (
-          <path
-            key={code}
-            className="state-shape"
-            d={STATE_PATHS[code]}
-            data-found={found.has(code)}
-            data-nearby={nearby?.has(code) ?? false}
-            onClick={available.has(code) ? () => onToggle(code) : undefined}
-            style={available.has(code) ? undefined : { cursor: "default", opacity: 0.55 }}
-            role="button"
-            tabIndex={available.has(code) ? 0 : -1}
-            aria-pressed={found.has(code)}
-            onKeyDown={(event) => {
-              if (!available.has(code)) return;
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                onToggle(code);
-              }
-            }}
-          >
-            <title>{label(code)}</title>
-          </path>
-        ))}
-      </g>
+      <MapShapes paths={STATE_PATHS} found={found} nearby={nearby} available={available} onToggle={onToggle} />
 
       {roomForCallouts && (
         <g>
@@ -92,7 +53,7 @@ export function UsMap({ found, nearby, available, onToggle }: UsMapProps) {
               onClick={available.has(code) ? () => onToggle(code) : undefined}
               style={{ cursor: available.has(code) ? "pointer" : "default" }}
             >
-              <title>{label(code)}</title>
+              <title>{shapeLabel(code, found, available)}</title>
               <line className="callout-line" x1={from[0]} y1={from[1]} x2={CALLOUT_X} y2={y} />
               <rect
                 className="callout-box"

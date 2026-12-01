@@ -9,8 +9,10 @@ import { PlateDetail } from "./components/PlateDetail";
 import { PlateMark } from "./components/PlateMark";
 import { ProgressPanel } from "./components/ProgressPanel";
 import { StateFoundToast } from "./components/StateFoundToast";
+import { CanadaMap } from "./components/CanadaMap";
+import { NorthAmericaMap } from "./components/NorthAmericaMap";
 import { UsMap } from "./components/UsMap";
-import { codeForState, plateColors, plateEdge } from "./data/states";
+import { codeForState, isProvince, plateColors, plateEdge } from "./data/states";
 import { savedAtLabel } from "./lib/savedAt";
 import { searchRank } from "./lib/searchRank";
 import { useFoundPlates } from "./hooks/useFoundPlates";
@@ -20,6 +22,7 @@ import { useTheme } from "./hooks/useTheme";
 import type { BoardPlate } from "./types";
 
 type Filter = "all" | "found" | "missing" | "nearby";
+type MapView = "all" | "us" | "ca";
 
 export default function App() {
   const { theme, toggle: toggleTheme } = useTheme();
@@ -33,6 +36,7 @@ export default function App() {
   const [showHow, setShowHow] = useState(false);
   const [showReset, setShowReset] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
+  const [mapView, setMapView] = useState<MapView>("all");
   const [justFoundId, setJustFoundId] = useState<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -68,6 +72,27 @@ export default function App() {
   // re-read from the board so the dialog's found state stays live while it is open
   const detail = board.find((plate) => plate.id === detailId) ?? null;
   const justFound = board.find((plate) => plate.id === justFoundId) ?? null;
+
+  // Follow the border: on a single-country view, crossing into a province shows
+  // Canada and crossing back shows the US. The combined view already shows
+  // both, so it is left alone. Only reacts to a *change* of place, so a view
+  // you picked yourself is never overridden while you sit still.
+  useEffect(() => {
+    if (!nearby.code) return;
+    const here: MapView = isProvince(nearby.code) ? "ca" : "us";
+    setMapView((view) => (view === "all" ? view : here));
+  }, [nearby.code]);
+
+  const countryCounts = useMemo(() => {
+    const counts = { all: { found: 0, total: 0 }, us: { found: 0, total: 0 }, ca: { found: 0, total: 0 } };
+    for (const plate of board) {
+      for (const bucket of [counts.all, isProvince(plate.code) ? counts.ca : counts.us]) {
+        bucket.total += 1;
+        if (plate.found) bucket.found += 1;
+      }
+    }
+    return counts;
+  }, [board]);
 
   // The "Nearby" filter only makes sense once we actually know where you are.
   const nearbyReady = nearby.status === "ready" && nearbyCodes.size > 0;
@@ -154,11 +179,11 @@ export default function App() {
           />
 
           <section className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-6">
-            <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
               <div>
                 <h2 className="text-xl font-semibold">Map</h2>
                 <p className="mt-1 text-[13px] text-ink-3">
-                  Tap a state to mark it or check it off in the list below.
+                  Tap a state or province to mark it, or check it off in the list below.
                 </p>
               </div>
               <div className="flex items-center gap-4 pt-1">
@@ -173,17 +198,69 @@ export default function App() {
               </div>
             </div>
 
+            {countryCounts.ca.total > 0 && (
+              <div
+                role="tablist"
+                aria-label="Which map to show"
+                className="mb-3 grid w-full grid-cols-3 gap-1 rounded-xl border border-line bg-surface-2 p-1 sm:w-auto sm:max-w-[460px]"
+              >
+                {(
+                  [
+                    { key: "all", label: "All", ...countryCounts.all },
+                    { key: "us", label: "USA", ...countryCounts.us },
+                    { key: "ca", label: "Canada", ...countryCounts.ca },
+                  ] as const
+                ).map(({ key, label, found: done, total }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={mapView === key}
+                    onClick={() => setMapView(key)}
+                    className={`flex h-12 flex-col items-center justify-center gap-0 rounded-lg border px-2 text-[13.5px] font-semibold leading-tight transition-colors sm:h-10 sm:flex-row sm:gap-2 sm:px-3 ${
+                      mapView === key
+                        ? "border-line bg-surface text-ink shadow-sm"
+                        : "border-transparent text-ink-2 hover:text-ink"
+                    }`}
+                  >
+                    {label}
+                    <span className="font-display text-[11.5px] font-bold tabular-nums text-ink-3 sm:text-[12px]">
+                      {done}/{total}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
             {board.length === 0 ? (
               <div className="flex h-64 items-center justify-center text-sm text-ink-3">
                 {status === "loading" ? "Loading the plate list…" : "No plate list available yet."}
               </div>
             ) : (
-              <UsMap
-                found={foundCodes}
-                nearby={nearbyCodes}
-                available={availableCodes}
-                onToggle={toggleByCode}
-              />
+              <div role="tabpanel" aria-label={{ all: "USA and Canada", us: "USA", ca: "Canada" }[mapView]}>
+                {mapView === "all" && countryCounts.ca.total > 0 ? (
+                  <NorthAmericaMap
+                    found={foundCodes}
+                    nearby={nearbyCodes}
+                    available={availableCodes}
+                    onToggle={toggleByCode}
+                  />
+                ) : mapView === "ca" && countryCounts.ca.total > 0 ? (
+                  <CanadaMap
+                    found={foundCodes}
+                    nearby={nearbyCodes}
+                    available={availableCodes}
+                    onToggle={toggleByCode}
+                  />
+                ) : (
+                  <UsMap
+                    found={foundCodes}
+                    nearby={nearbyCodes}
+                    available={availableCodes}
+                    onToggle={toggleByCode}
+                  />
+                )}
+              </div>
             )}
           </section>
         </div>
@@ -259,7 +336,7 @@ export default function App() {
         */}
         <div className={searchFocused ? "min-h-[100dvh] sm:min-h-0" : undefined}>
           {visible.length > 0 ? (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {visible.map((plate) => (
                 <PlateCard
                   key={plate.id}

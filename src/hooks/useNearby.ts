@@ -7,12 +7,12 @@ export type NearbyStatus =
   | "locating"
   | "ready"
   | "denied"
-  | "outside" // located, but nowhere near the fifty states
+  | "outside" // located, but nowhere near the US or Canada
   | "error";
 
 export interface Nearby {
   status: NearbyStatus;
-  /** Postal code of the state you are in. */
+  /** Postal code of the state or province you are in. */
   code: string | null;
   /** That state plus everything it borders. */
   codes: string[];

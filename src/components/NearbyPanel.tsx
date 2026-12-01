@@ -1,5 +1,5 @@
 import { CheckIcon, PinIcon } from "./Icons";
-import { STATE_NAMES } from "../data/states";
+import { placeName } from "../data/states";
 import type { Nearby } from "../hooks/useNearby";
 import type { BoardPlate } from "../types";
 
@@ -24,8 +24,8 @@ function Shell({ children }: { children: React.ReactNode }) {
 const HINT = "text-[13px] leading-relaxed text-ink-2";
 
 /**
- * Which plates are actually plausible from where you are: the state you are in
- * and everything it borders. Location comes from the device, so this is one of
+ * Which plates are actually plausible from where you are: the state or
+ * province you are in and everything it borders, across the border included. Location comes from the device, so this is one of
  * the few things that still works with no signal.
  */
 export function NearbyPanel({ nearby, plateFor, onToggle }: NearbyPanelProps) {
@@ -84,7 +84,7 @@ export function NearbyPanel({ nearby, plateFor, onToggle }: NearbyPanelProps) {
   if (nearby.status === "outside" || !nearby.code) {
     return (
       <Shell>
-        <p className={HINT}>You are off the map — no states within range of here.</p>
+        <p className={HINT}>You are off the map — no states or provinces within range of here.</p>
       </Shell>
     );
   }
@@ -99,7 +99,7 @@ export function NearbyPanel({ nearby, plateFor, onToggle }: NearbyPanelProps) {
   return (
     <Shell>
       <p className="text-[13px] text-ink-2">
-        You’re in <span className="font-semibold text-ink">{STATE_NAMES[nearby.code] ?? nearby.code}</span>
+        You’re in <span className="font-semibold text-ink">{placeName(nearby.code)}</span>
         {remaining > 0 ? (
           <>
             {" — "}

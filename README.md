@@ -5,8 +5,8 @@
 On a road trip, the game is to spot a license plate from every US state before
 the trip ends. PlateFind is the scorecard: all fifty states plus D.C., Canada's
 ten provinces and three territories, what is printed on each plate, and how far
-you have got. The map and the "nearby" hints cover the US only; Canadian plates
-are checked off from the list.
+you have got. The map has a USA / Canada toggle, each side showing its own
+count.
 
 - React 19 + Vite, styled with Tailwind CSS v4
 - Plate data comes from the Go API at `api.platefind.app`
@@ -34,19 +34,30 @@ npm run lint
 - **Progress** is a set of plate ids under the `checkedPlates` key — the same
   key the first version of the app used, so nobody loses a trip.
 - **Nearby** (`src/hooks/useNearby.ts`) watches the device's location, works out
-  which state you are in by point-in-polygon against coarse outlines, and lists
-  that state plus everything it borders. It runs entirely on-device, so it keeps
+  which state or province you are in by point-in-polygon against coarse
+  outlines, and lists it plus everything it borders, across the US–Canada border
+  included. The map switches to whichever country you are in. It runs entirely on-device, so it keeps
   working out of signal too.
 
 ### Generated map data
 
-`src/data/usMap.ts` (the board) and `src/data/geo.ts` (the outlines and
-shared-border adjacency behind Nearby) are generated from the bundled US Census
-state topology and should not be hand-edited. To regenerate:
+`src/data/usMap.ts` and `src/data/canadaMap.ts` (the two boards) and
+`src/data/geo.ts` (the outlines and shared-border adjacency behind Nearby) are
+generated from two bundled, public-domain boundary files and should not be
+hand-edited: the US Census state topology (`scripts/states-10m.json`) and
+Natural Earth's 1:50m provinces filtered to Canada
+(`scripts/canada-provinces-50m.json`). To regenerate:
 
 ```bash
-npx --yes -p d3-geo -p topojson-client -p topojson-simplify node scripts/build-map-data.mjs
+npm run build:map
 ```
+
+The Canada board uses a Lambert conformal conic projection with standard
+parallels 49° and 77°, as Statistics Canada does for national maps. Its islands
+are filtered by absolute ring area: Natural Earth winds its rings the opposite
+way to us-atlas, and the stock signed-area filter silently drops every island,
+which empties most of Nunavut. Nearby knows the land crossings between the
+two countries, so being in Ontario also lists Michigan, Minnesota and New York.
 
 The board is simplified at the topology level so neighbouring states shed the
 same points and no seams open between them, then projected with Albers USA,
