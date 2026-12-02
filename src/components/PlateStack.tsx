@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { CSSProperties, PointerEvent } from "react";
+import type { CSSProperties } from "react";
 import { CheckIcon, ChevronDownIcon } from "./Icons";
 import { PlateFace } from "./PlateFace";
 import { StackStatus } from "./StackStatus";
@@ -20,6 +20,8 @@ interface PlateStackProps {
 
 /** Height of the strip under each plate: its name, rank and found check. */
 const BAND = 56;
+/** Space between plates once the stack is open. */
+const GAP = 12;
 /** How far each plate behind the top one peeks out while the stack is closed. */
 const PEEK = 9;
 /** Plates drawn while closed: the top one and the two peeking out under it. */
@@ -31,22 +33,20 @@ const DURATION = 420;
  * A state's plates as a stack of cards, standard plate on top.
  *
  * Closed, the plates behind the top one peek out under its bottom edge. Open,
- * they fan out downward so each shows only its strip: name, rank and the check
- * to mark it found. Hovering a card (mouse), tapping its name or tabbing to it
- * slides every card below it down by one plate height, so that card shows in
- * full without covering anyone else's strip.
+ * they deal out downward into a column, every plate shown in full with its
+ * strip underneath: name, rank and the check to mark it found.
  *
  * Sizes come from container query units: the pile is its own inline-size
- * container, so 50cqw is exactly the height of one 2:1 plate at any width.
+ * container, so 50cqw is exactly the height of one 2:1 plate at any width,
+ * and one card (plate plus strip) is 50cqw + BAND.
  */
 export function PlateStack({ stack, open, onToggleOpen, onTogglePlate, onShowDetail, headingLevel = "h3" }: PlateStackProps) {
   const n = stack.plates.length;
   // Opening first lays every card out at its closed spot, then spreads them a
-  // frame later, so the plates beyond the first three fan out too.
+  // frame later, so the plates beyond the first three deal out too.
   const [spread, setSpread] = useState(false);
   // Closing keeps every card mounted until the stack has finished folding.
   const [settling, setSettling] = useState(false);
-  const [peek, setPeek] = useState<number | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -54,7 +54,6 @@ export function PlateStack({ stack, open, onToggleOpen, onTogglePlate, onShowDet
       return () => cancelAnimationFrame(frame);
     }
     setSpread(false);
-    setPeek(null);
     setSettling(true);
     const timer = window.setTimeout(() => setSettling(false), DURATION);
     return () => window.clearTimeout(timer);
@@ -62,16 +61,12 @@ export function PlateStack({ stack, open, onToggleOpen, onTogglePlate, onShowDet
 
   const fanned = open && spread;
   const drawn = open || settling ? n : Math.min(n, CLOSED_COUNT);
-  const peeking = fanned && peek !== null && peek > 0 ? peek : null;
 
   const pileHeight = fanned
-    ? `calc(50cqw + ${BAND + (n - 1) * BAND}px${peeking !== null ? " + 50cqw" : ""})`
+    ? `calc(${n} * 50cqw + ${n * BAND + (n - 1) * GAP}px)`
     : `calc(50cqw + ${BAND + Math.min(n - 1, CLOSED_COUNT - 1) * PEEK}px)`;
 
   const Heading = headingLevel;
-  const showPeek = (index: number) => {
-    if (fanned) setPeek(index);
-  };
 
   return (
     <div>
@@ -100,58 +95,42 @@ export function PlateStack({ stack, open, onToggleOpen, onTogglePlate, onShowDet
           height: pileHeight,
           transition: `height ${DURATION}ms ${EASE}`,
         }}
-        onPointerLeave={(event: PointerEvent) => {
-          if (event.pointerType === "mouse") setPeek(null);
-        }}
       >
         {stack.plates.slice(0, drawn).map((plate, index) => {
           const k = Math.min(index, CLOSED_COUNT - 1);
-          const shift = peeking !== null && index >= peeking ? " + 50cqw" : "";
           const style: CSSProperties = {
             zIndex: n - index,
             opacity: fanned || index < CLOSED_COUNT ? 1 : 0,
             transformOrigin: "50% 100%",
             transform: fanned
-              ? `translateY(calc(${index * BAND}px${shift}))`
+              ? `translateY(calc(${index} * (50cqw + ${BAND + GAP}px)))`
               : `translateY(${k * PEEK}px) scale(${1 - k * 0.05})`,
-            transition: `transform ${DURATION}ms ${EASE} ${fanned && peek === null ? Math.min(index, 12) * 22 : 0}ms, opacity .3s ease`,
+            transition: `transform ${DURATION}ms ${EASE} ${fanned ? Math.min(index, 12) * 22 : 0}ms, opacity .3s ease`,
           };
           const title = plateTitle(stack, plate);
-          const fullyShown = fanned && (index === 0 ? peeking === null : peeking === index);
           return (
             <div
               key={plate.id}
               className="absolute inset-x-0 top-0 overflow-hidden rounded-xl border border-line bg-surface shadow-card"
               style={style}
-              onPointerEnter={(event: PointerEvent) => {
-                if (event.pointerType === "mouse") showPeek(index);
-              }}
             >
               <button
                 type="button"
-                tabIndex={fullyShown ? 0 : -1}
-                aria-hidden={!fullyShown}
-                onClick={() => fullyShown && onShowDetail(plate)}
+                tabIndex={fanned ? 0 : -1}
+                aria-hidden={!fanned}
+                onClick={() => fanned && onShowDetail(plate)}
                 aria-label={`Details for ${stack.name} ${title}`}
                 className="block w-full p-1.5 pb-0"
               >
                 <PlateFace plate={plate} className="rounded-lg" />
               </button>
               {/* card = 1px border + 6px padding + plate (50cqw - 6px) + strip + 1px border,
-                  so the strip is BAND - 2 and each fanned card shows exactly BAND */}
+                  so the strip is BAND - 2 and each card is 50cqw + BAND tall */}
               <div className="flex items-center gap-2.5 pl-3.5 pr-1.5" style={{ height: BAND - 2 }}>
-                <button
-                  type="button"
-                  tabIndex={fanned ? 0 : -1}
-                  onClick={() => (fanned ? showPeek(peek === index && index > 0 ? 0 : index) : onToggleOpen())}
-                  onFocus={() => showPeek(index)}
-                  aria-expanded={fullyShown}
-                  aria-label={`Show the whole ${stack.name} ${title} plate`}
-                  className="flex min-w-0 grow flex-col items-start self-stretch justify-center text-left"
-                >
+                <div className="flex min-w-0 grow flex-col items-start justify-center">
                   <span className="w-full truncate text-[14.5px] font-bold">{title}</span>
                   <span className="w-full truncate text-[11.5px] font-semibold text-ink-2">{plateMeta(stack, plate)}</span>
-                </button>
+                </div>
                 <button
                   type="button"
                   tabIndex={fanned || index === 0 ? 0 : -1}
