@@ -92,6 +92,8 @@ export function PlateStack({ stack, open, onToggleOpen, onTogglePlate, onShowDet
         className="relative w-full"
         style={{
           containerType: "inline-size",
+          // keep the cards' z-indexes inside the pile, under the toast and sticky header
+          isolation: "isolate",
           height: pileHeight,
           transition: `height ${DURATION}ms ${EASE}`,
         }}
