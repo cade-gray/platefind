@@ -1,12 +1,13 @@
 import { CheckIcon, PinIcon } from "./Icons";
 import { placeName } from "../data/states";
 import type { Nearby } from "../hooks/useNearby";
-import type { BoardPlate } from "../types";
+import type { PlateStack } from "../lib/stacks";
 
 interface NearbyPanelProps {
   nearby: Nearby;
-  plateFor: (code: string) => BoardPlate | undefined;
-  onToggle: (id: number) => void;
+  stackFor: (code: string) => PlateStack | undefined;
+  /** A chip opens that place's stack, where its plates are checked off. */
+  onOpenStack: (stack: PlateStack) => void;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -28,7 +29,7 @@ const HINT = "text-[13px] leading-relaxed text-ink-2";
  * province you are in and everything it borders, across the border included. Location comes from the device, so this is one of
  * the few things that still works with no signal.
  */
-export function NearbyPanel({ nearby, plateFor, onToggle }: NearbyPanelProps) {
+export function NearbyPanel({ nearby, stackFor, onOpenStack }: NearbyPanelProps) {
   if (nearby.status === "unsupported") return null;
 
   if (nearby.status === "idle") {
@@ -90,11 +91,15 @@ export function NearbyPanel({ nearby, plateFor, onToggle }: NearbyPanelProps) {
   }
 
   const entries = nearby.codes
-    .map((code) => ({ code, plate: plateFor(code) }))
-    .filter((entry): entry is { code: string; plate: BoardPlate } => Boolean(entry.plate))
-    .sort((a, b) => Number(a.plate.found) - Number(b.plate.found) || a.code.localeCompare(b.code));
+    .map((code) => ({ code, stack: stackFor(code) }))
+    .filter((entry): entry is { code: string; stack: PlateStack } => Boolean(entry.stack))
+    .sort(
+      (a, b) =>
+        Number(a.stack.status === "all") - Number(b.stack.status === "all") || a.code.localeCompare(b.code),
+    );
 
-  const remaining = entries.filter((entry) => !entry.plate.found).length;
+  // plates still to find in the places around you, not places
+  const remaining = entries.reduce((sum, entry) => sum + (entry.stack.total - entry.stack.found), 0);
 
   return (
     <Shell>
@@ -103,29 +108,36 @@ export function NearbyPanel({ nearby, plateFor, onToggle }: NearbyPanelProps) {
         {remaining > 0 ? (
           <>
             {" — "}
-            <span className="font-semibold text-accent">{remaining}</span> still to find around here
+            <span className="font-semibold text-accent">{remaining}</span> {remaining === 1 ? "plate" : "plates"} still
+            to find around here
           </>
         ) : (
           " — all caught up around here"
         )}
       </p>
       <div className="mt-2.5 flex flex-wrap gap-1.5">
-        {entries.map(({ code, plate }) => (
+        {entries.map(({ code, stack }) => (
           <button
             key={code}
             type="button"
-            onClick={() => onToggle(plate.id)}
-            aria-pressed={plate.found}
-            aria-label={plate.found ? `Unmark ${plate.state}` : `Mark ${plate.state} as found`}
-            title={plate.state}
+            onClick={() => onOpenStack(stack)}
+            aria-label={`Open ${placeName(code)}: ${stack.found} of ${stack.total} plates found`}
+            title={`${placeName(code)}: ${stack.found} of ${stack.total} found`}
             className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 font-display text-[12.5px] font-bold transition-colors ${
-              plate.found
-                ? "border-accent-line bg-accent-soft text-accent"
-                : "border-line-2 bg-surface text-ink hover:border-accent hover:text-accent"
+              stack.status === "all"
+                ? "border-accent bg-accent text-accent-ink"
+                : stack.status === "some"
+                  ? "border-accent-line bg-accent-soft text-accent hover:border-accent"
+                  : "border-line-2 bg-surface text-ink hover:border-accent hover:text-accent"
             }`}
           >
-            {plate.found && <CheckIcon size={12} />}
+            {stack.status === "all" && <CheckIcon size={12} />}
             {code}
+            {stack.status === "some" && (
+              <span className="font-semibold tabular-nums opacity-80">
+                {stack.found}/{stack.total}
+              </span>
+            )}
           </button>
         ))}
       </div>

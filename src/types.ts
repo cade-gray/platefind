@@ -8,6 +8,13 @@ export interface Plate {
   design_reasoning: string;
   /** Hand-authored plate artwork; null until a design has been drawn. */
   svg_code: string | null;
+  /**
+   * Place in its state's stack, 1 being the standard plate on top. Missing from
+   * a plate list cached before stacks existed, where every plate was a standard.
+   */
+  stack_order?: number;
+  /** Place in the state's latest published count; null when it publishes none. */
+  popularity_rank?: number | null;
 }
 
 /** A plate joined to the local map/colour data we hold for its state. */

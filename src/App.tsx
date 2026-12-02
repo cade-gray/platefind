@@ -4,10 +4,11 @@ import { ConnectionBanner, ConnectionChip } from "./components/ConnectionChip";
 import { HeadlightToggle } from "./components/HeadlightToggle";
 import { HowToPlay } from "./components/HowToPlay";
 import { InfoIcon, SearchIcon, CloseIcon } from "./components/Icons";
-import { PlateCard } from "./components/PlateCard";
 import { PlateDetail } from "./components/PlateDetail";
+import { PlateStack } from "./components/PlateStack";
 import { PlateMark } from "./components/PlateMark";
 import { ProgressPanel } from "./components/ProgressPanel";
+import { StackTile } from "./components/StackTile";
 import { StateFoundToast } from "./components/StateFoundToast";
 import { CanadaMap } from "./components/CanadaMap";
 import { MexicoMap } from "./components/MexicoMap";
@@ -16,7 +17,9 @@ import { UsMap } from "./components/UsMap";
 import { codeForState, countryOf, plateColors, plateEdge } from "./data/states";
 import { savedAtLabel } from "./lib/savedAt";
 import { searchRank } from "./lib/searchRank";
+import { buildStacks, plateTitle, type PlateStack as Stack } from "./lib/stacks";
 import { useFoundPlates } from "./hooks/useFoundPlates";
+import { useMediaQuery } from "./hooks/useMediaQuery";
 import { useNearby } from "./hooks/useNearby";
 import { usePlates } from "./hooks/usePlates";
 import { useTheme } from "./hooks/useTheme";
@@ -27,23 +30,36 @@ type MapView = "all" | "us" | "ca" | "mx";
 
 const MAP_VIEW_LABEL: Record<MapView, string> = { all: "All", us: "USA", ca: "Canada", mx: "Mexico" };
 
-/** Apply the Found/Missing/Nearby chip and the search box to a list of plates. */
-function searchAndFilter(plates: BoardPlate[], filter: Filter, nearbyCodes: Set<string>, query: string) {
+/** Whether any plate in a stack belongs to a place near you. */
+function stackIsNearby(stack: Stack, nearbyCodes: Set<string>) {
+  return stack.plates.some((plate) => plate.code && nearbyCodes.has(plate.code));
+}
+
+/**
+ * Apply the Found/Missing/Nearby chip and the search box to the stacks.
+ * Found means at least one plate in the stack is found; Missing means at least
+ * one is still out there. A stack matches a search when any of its plates do.
+ */
+function searchAndFilter(stacks: Stack[], filter: Filter, nearbyCodes: Set<string>, query: string) {
   const needle = query.trim().toLowerCase();
-  const inFilter = plates.filter((plate) => {
-    if (filter === "found" && !plate.found) return false;
-    if (filter === "missing" && plate.found) return false;
-    if (filter === "nearby" && !(plate.code && nearbyCodes.has(plate.code))) return false;
+  const inFilter = stacks.filter((stack) => {
+    if (filter === "found" && stack.status === "none") return false;
+    if (filter === "missing" && stack.status === "all") return false;
+    if (filter === "nearby" && !stackIsNearby(stack, nearbyCodes)) return false;
     return true;
   });
   if (!needle) return inFilter;
   // Rank matches so state names win over slogans and descriptions; the sort
-  // is stable, so plates in the same tier keep their alphabetical order.
+  // is stable, so stacks in the same tier keep their alphabetical order.
   return inFilter
-    .map((plate) => ({ plate, rank: searchRank(plate, needle) }))
+    .map((stack) => {
+      const ranks = stack.plates.map((plate) => searchRank(plate, needle)).filter((rank) => rank !== null);
+      if (stack.name.toLowerCase().includes(needle)) ranks.push(stack.name.toLowerCase().startsWith(needle) ? 1 : 3);
+      return { stack, rank: ranks.length ? Math.min(...(ranks as number[])) : null };
+    })
     .filter(({ rank }) => rank !== null)
     .sort((a, b) => (a.rank as number) - (b.rank as number))
-    .map(({ plate }) => plate);
+    .map(({ stack }) => stack);
 }
 
 export default function App() {
@@ -60,7 +76,11 @@ export default function App() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [mapView, setMapView] = useState<MapView>("all");
   const [justFoundId, setJustFoundId] = useState<number | null>(null);
+  /** The open stack: fanned out in the list on a phone, in the side panel on a desktop. */
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const wide = useMediaQuery("(min-width: 1024px)");
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     document.title = "PlateFind — find a plate from all of North America";
@@ -76,20 +96,42 @@ export default function App() {
       .sort((a, b) => a.state.localeCompare(b.state));
   }, [plates, found]);
 
-  const byCode = useMemo(() => {
-    const map = new Map<string, BoardPlate>();
-    for (const plate of board) if (plate.code) map.set(plate.code, plate);
-    return map;
-  }, [board]);
+  const stacks = useMemo(() => buildStacks(board), [board]);
 
-  const foundCodes = useMemo(
-    () => new Set(board.filter((plate) => plate.found && plate.code).map((plate) => plate.code as string)),
-    [board],
-  );
-  const availableCodes = useMemo(() => new Set(byCode.keys()), [byCode]);
+  /** Map code -> the stack it opens. D.C. opens the Other U.S. stack it sits on top of. */
+  const stackByCode = useMemo(() => {
+    const map = new Map<string, Stack>();
+    for (const stack of stacks) for (const plate of stack.plates) if (plate.code) map.set(plate.code, stack);
+    return map;
+  }, [stacks]);
+
+  // The map shades a place by its own plates: some found, or every one found.
+  const { foundCodes, completeCodes } = useMemo(() => {
+    const total = new Map<string, number>();
+    const spotted = new Map<string, number>();
+    for (const plate of board) {
+      if (!plate.code) continue;
+      total.set(plate.code, (total.get(plate.code) ?? 0) + 1);
+      if (plate.found) spotted.set(plate.code, (spotted.get(plate.code) ?? 0) + 1);
+    }
+    return {
+      foundCodes: new Set(spotted.keys()),
+      completeCodes: new Set([...spotted].filter(([code, count]) => count === total.get(code)).map(([code]) => code)),
+    };
+  }, [board]);
+  const availableCodes = useMemo(() => new Set(stackByCode.keys()), [stackByCode]);
   const nearbyCodes = useMemo(() => new Set(nearby.codes), [nearby.codes]);
 
   const foundCount = board.filter((plate) => plate.found).length;
+  // States (and provinces) found: every stack but Other U.S., whose issuers
+  // are not states. D.C. and the rest still count toward plates found.
+  const placeStacks = stacks.filter((stack) => !stack.misc);
+  const places = {
+    found: placeStacks.filter((stack) => stack.status !== "none").length,
+    complete: placeStacks.filter((stack) => stack.status === "all").length,
+    total: placeStacks.length,
+    label: placeStacks.some((stack) => stack.country !== "us") ? "States & provinces found" : "States found",
+  };
   const lastFound = board.find((plate) => plate.id === lastFoundId) ?? null;
   // re-read from the board so the dialog's found state stays live while it is open
   const detail = board.find((plate) => plate.id === detailId) ?? null;
@@ -130,21 +172,24 @@ export default function App() {
   // The map tab scopes the list too: picking USA, Canada or Mexico narrows the
   // plates below (and their counts) to that country; All leaves everything in.
   const scoped = useMemo(
-    () => (mapView === "all" ? board : board.filter((plate) => countryOf(plate.code) === mapView)),
-    [board, mapView],
+    () => (mapView === "all" ? stacks : stacks.filter((stack) => stack.country === mapView)),
+    [stacks, mapView],
   );
-  const scopedFound = scoped.filter((plate) => plate.found).length;
-  const scopedNearby = scoped.filter((plate) => plate.code && nearbyCodes.has(plate.code)).length;
+  const scopedFound = scoped.filter((stack) => stack.status !== "none").length;
+  const scopedMissing = scoped.filter((stack) => stack.status !== "all").length;
+  const scopedNearby = scoped.filter((stack) => stackIsNearby(stack, nearbyCodes)).length;
 
   const visible = useMemo(() => searchAndFilter(scoped, filter, nearbyCodes, query), [scoped, filter, nearbyCodes, query]);
   // When a search comes up empty in one country, say whether the other tabs have it
   const elsewhere = useMemo(
     () =>
       mapView !== "all" && query.trim() && visible.length === 0
-        ? searchAndFilter(board, filter, nearbyCodes, query).length
+        ? searchAndFilter(stacks, filter, nearbyCodes, query).length
         : 0,
-    [board, filter, mapView, nearbyCodes, query, visible.length],
+    [stacks, filter, mapView, nearbyCodes, query, visible.length],
   );
+
+  const openStack = stacks.find((stack) => stack.key === openKey) ?? null;
 
   // Only a fresh find gets the confirmation toast — unmarking one (whether by
   // tapping it again or hitting Undo) shouldn't pop up anything of its own.
@@ -154,17 +199,50 @@ export default function App() {
     setJustFoundId(wasFound ? null : id);
   };
 
-  const toggleByCode = (code: string) => {
-    const plate = byCode.get(code);
-    if (plate) handleToggle(plate.id);
+  /** Open a stack from the map or the Nearby chips, and bring it into view. */
+  const showStack = (stack: Stack) => {
+    setOpenKey(stack.key);
+    // a stack hidden by the search box or a chip can't be scrolled to
+    if (!visible.some((item) => item.key === stack.key)) {
+      setQuery("");
+      setFilter("all");
+      if (mapView !== "all" && stack.country !== mapView) setMapView("all");
+    }
+    requestAnimationFrame(() => {
+      const target = wide ? panelRef.current : document.getElementById(`stack-${stack.key}`);
+      target?.scrollIntoView({ behavior: "smooth", block: wide ? "nearest" : "start" });
+    });
+  };
+
+  const showStackByCode = (code: string) => {
+    const stack = stackByCode.get(code);
+    if (stack) showStack(stack);
   };
 
   const filters: Array<{ key: Filter; label: string }> = [
     { key: "all", label: `${MAP_VIEW_LABEL[mapView]} ${scoped.length}` },
     { key: "found", label: `Found ${scopedFound}` },
-    { key: "missing", label: `Missing ${scoped.length - scopedFound}` },
+    { key: "missing", label: `Missing ${scopedMissing}` },
     ...(nearbyReady ? [{ key: "nearby" as const, label: `Nearby ${scopedNearby}` }] : []),
   ];
+
+  // What the toast says about a fresh find: the state on its first plate, a
+  // full stack on its last, and otherwise just the plate.
+  const justFoundStack = justFound ? stacks.find((stack) => stack.plates.some((p) => p.id === justFound.id)) : null;
+  const toast = justFound && justFoundStack
+    ? {
+        title:
+          justFoundStack.status === "all" && justFoundStack.total > 1
+            ? `${justFoundStack.name}: all found!`
+            : justFoundStack.found === 1 && !justFoundStack.misc
+              ? `${justFoundStack.name} found!`
+              : `${plateTitle(justFoundStack, justFound)} found!`,
+        detail:
+          justFoundStack.misc || justFoundStack.found === 1
+            ? justFound.design_name
+            : `${justFoundStack.found} of ${justFoundStack.total} in ${justFoundStack.name}`,
+      }
+    : null;
 
   return (
     <div className="min-h-screen bg-bg">
@@ -199,6 +277,7 @@ export default function App() {
           <ProgressPanel
             found={foundCount}
             total={board.length}
+            places={places}
             breakdown={
               countryCounts.ca.total > 0 || countryCounts.mx.total > 0
                 ? [
@@ -211,8 +290,8 @@ export default function App() {
             }
             lastFound={lastFound}
             nearby={nearby}
-            plateFor={(code) => byCode.get(code)}
-            onToggle={handleToggle}
+            stackFor={(code) => stackByCode.get(code)}
+            onOpenStack={showStack}
             onReset={() => setShowReset(true)}
           />
 
@@ -221,13 +300,17 @@ export default function App() {
               <div>
                 <h2 className="text-xl font-semibold">Map</h2>
                 <p className="mt-1 text-[13px] text-ink-3">
-                  Tap a state or province to mark it, or check it off in the list below.
+                  Tap a state or province to open its stack of plates and check off the ones you spot.
                 </p>
               </div>
               <div className="flex items-center gap-4 pt-1">
                 <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-2">
                   <span className="block size-3.5 rounded bg-accent" />
-                  Found
+                  All found
+                </span>
+                <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-2">
+                  <span className="block size-3.5 rounded bg-partial" />
+                  Some found
                 </span>
                 <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-2">
                   <span className="block size-3.5 rounded border border-tile-line bg-tile" />
@@ -282,30 +365,34 @@ export default function App() {
                 {mapView === "mx" && countryCounts.mx.total > 0 ? (
                   <MexicoMap
                     found={foundCodes}
+                    complete={completeCodes}
                     nearby={nearbyCodes}
                     available={availableCodes}
-                    onToggle={toggleByCode}
+                    onSelect={showStackByCode}
                   />
                 ) : mapView === "all" && (countryCounts.ca.total > 0 || countryCounts.mx.total > 0) ? (
                   <NorthAmericaMap
                     found={foundCodes}
+                    complete={completeCodes}
                     nearby={nearbyCodes}
                     available={availableCodes}
-                    onToggle={toggleByCode}
+                    onSelect={showStackByCode}
                   />
                 ) : mapView === "ca" && countryCounts.ca.total > 0 ? (
                   <CanadaMap
                     found={foundCodes}
+                    complete={completeCodes}
                     nearby={nearbyCodes}
                     available={availableCodes}
-                    onToggle={toggleByCode}
+                    onSelect={showStackByCode}
                   />
                 ) : (
                   <UsMap
                     found={foundCodes}
+                    complete={completeCodes}
                     nearby={nearbyCodes}
                     available={availableCodes}
-                    onToggle={toggleByCode}
+                    onSelect={showStackByCode}
                   />
                 )}
               </div>
@@ -333,7 +420,7 @@ export default function App() {
                 setSearchFocused(true);
               }}
               onBlur={() => setSearchFocused(false)}
-              placeholder="Search a state, province, slogan or design"
+              placeholder="Search a state, province, plate or slogan"
               aria-label="Search plates"
               className="h-11 w-full rounded-lg border border-line-2 bg-surface pl-11 pr-10 text-base outline-none transition-shadow placeholder:text-ink-3 focus:border-accent focus:ring-[3px] focus:ring-accent-soft sm:text-[14.5px]"
             />
@@ -384,17 +471,59 @@ export default function App() {
         */}
         <div className={searchFocused ? "min-h-[100dvh] sm:min-h-0" : undefined}>
           {visible.length > 0 ? (
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {visible.map((plate) => (
-                <PlateCard
-                  key={plate.id}
-                  plate={plate}
-                  nearby={Boolean(plate.code && nearbyCodes.has(plate.code))}
-                  onToggle={handleToggle}
-                  onOpen={(plate) => setDetailId(plate.id)}
-                />
-              ))}
-            </div>
+            wide ? (
+              // Desktop: a grid of closed stacks, and the picked one fanned out
+              // in a panel that stays in view while the grid scrolls.
+              <div className="mt-4 flex items-start gap-6">
+                <div className="grid min-w-0 grow grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-4">
+                  {visible.map((stack) => (
+                    <StackTile
+                      key={stack.key}
+                      stack={stack}
+                      selected={stack.key === openKey}
+                      nearby={stackIsNearby(stack, nearbyCodes)}
+                      onSelect={() => setOpenKey(stack.key)}
+                    />
+                  ))}
+                </div>
+                <aside
+                  ref={panelRef}
+                  aria-label="Plates in the selected stack"
+                  className="sticky top-4 max-h-[calc(100vh-2rem)] w-[400px] shrink-0 overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-card"
+                >
+                  {openStack ? (
+                    <PlateStack
+                      key={openStack.key}
+                      stack={openStack}
+                      open
+                      onToggleOpen={() => setOpenKey(null)}
+                      onTogglePlate={handleToggle}
+                      onShowDetail={(plate) => setDetailId(plate.id)}
+                      headingLevel="h2"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center gap-2 px-3 py-16 text-center">
+                      <h2 className="text-lg font-bold">Pick a state</h2>
+                      <p className="text-sm text-ink-2">Its plates fan out here, standard plate on top.</p>
+                    </div>
+                  )}
+                </aside>
+              </div>
+            ) : (
+              <div className="mt-4 flex flex-col gap-4">
+                {visible.map((stack) => (
+                  <div key={stack.key} id={`stack-${stack.key}`} className="scroll-mt-36">
+                    <PlateStack
+                      stack={stack}
+                      open={stack.key === openKey}
+                      onToggleOpen={() => setOpenKey(stack.key === openKey ? null : stack.key)}
+                      onTogglePlate={handleToggle}
+                      onShowDetail={(plate) => setDetailId(plate.id)}
+                    />
+                  </div>
+                ))}
+              </div>
+            )
           ) : (
             board.length > 0 && (
               <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border border-line bg-surface px-6 py-16 text-center">
@@ -453,9 +582,11 @@ export default function App() {
           setJustFoundId(null);
         }}
       />
-      {justFound && (
+      {justFound && toast && (
         <StateFoundToast
           plate={justFound}
+          title={toast.title}
+          detail={toast.detail}
           onUndo={() => {
             toggle(justFound.id);
             setJustFoundId(null);

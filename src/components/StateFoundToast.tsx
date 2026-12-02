@@ -4,6 +4,9 @@ import type { BoardPlate } from "../types";
 
 interface StateFoundToastProps {
   plate: BoardPlate;
+  /** "Ohio found!", "Ohio: all found!", or the plate's own name. */
+  title: string;
+  detail: string;
   onUndo: () => void;
   onDismiss: () => void;
 }
@@ -11,7 +14,7 @@ interface StateFoundToastProps {
 const DURATION_MS = 3000;
 
 /** Confirms a find and offers a beat to undo a stray tap before it auto-dismisses. */
-export function StateFoundToast({ plate, onUndo, onDismiss }: StateFoundToastProps) {
+export function StateFoundToast({ plate, title, detail, onUndo, onDismiss }: StateFoundToastProps) {
   useEffect(() => {
     const timer = window.setTimeout(onDismiss, DURATION_MS);
     return () => window.clearTimeout(timer);
@@ -29,8 +32,8 @@ export function StateFoundToast({ plate, onUndo, onDismiss }: StateFoundToastPro
             <CheckIcon size={18} />
           </span>
           <div className="min-w-0 grow">
-            <p className="truncate text-[14.5px] font-bold leading-tight">{plate.state} found!</p>
-            <p className="truncate text-[12px] text-ink-2">{plate.design_name}</p>
+            <p className="truncate text-[14.5px] font-bold leading-tight">{title}</p>
+            <p className="truncate text-[12px] text-ink-2">{detail}</p>
           </div>
           <button
             type="button"

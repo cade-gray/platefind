@@ -3,21 +3,24 @@ import { shapeLabel } from "../lib/shapeLabel";
 export interface MapShapesProps {
   /** Code -> SVG path, already projected into the map's viewBox. */
   paths: Record<string, string>;
-  /** Codes already spotted. */
+  /** Codes with at least one plate spotted. */
   found: Set<string>;
+  /** Codes with every plate in their stack spotted. */
+  complete?: Set<string>;
   /** Codes the app thinks are around you right now. */
   nearby?: Set<string>;
   /** Codes that exist in the plate list — anything else is not clickable. */
   available: Set<string>;
-  onToggle: (code: string) => void;
+  /** Opens that state or province's stack of plates. */
+  onSelect: (code: string) => void;
 }
 
 /**
- * One tappable shape per state or province. Shared by the US and Canada maps
- * so they behave identically: tap or Enter/Space toggles, plates missing from
+ * One tappable shape per state or province. Shared by every map so they
+ * behave identically: tap or Enter/Space opens its stack, plates missing from
  * the list are dimmed and inert, and "nearby" gets its own highlight.
  */
-export function MapShapes({ paths, found, nearby, available, onToggle }: MapShapesProps) {
+export function MapShapes({ paths, found, complete, nearby, available, onSelect }: MapShapesProps) {
   return (
     <g>
       {Object.keys(paths).map((code) => (
@@ -26,21 +29,22 @@ export function MapShapes({ paths, found, nearby, available, onToggle }: MapShap
           className="state-shape"
           d={paths[code]}
           data-found={found.has(code)}
+          data-complete={complete?.has(code) ?? false}
           data-nearby={nearby?.has(code) ?? false}
-          onClick={available.has(code) ? () => onToggle(code) : undefined}
+          onClick={available.has(code) ? () => onSelect(code) : undefined}
           style={available.has(code) ? undefined : { cursor: "default", opacity: 0.55 }}
           role="button"
           tabIndex={available.has(code) ? 0 : -1}
-          aria-pressed={found.has(code)}
+          aria-label={shapeLabel(code, found, available, complete)}
           onKeyDown={(event) => {
             if (!available.has(code)) return;
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
-              onToggle(code);
+              onSelect(code);
             }
           }}
         >
-          <title>{shapeLabel(code, found, available)}</title>
+          <title>{shapeLabel(code, found, available, complete)}</title>
         </path>
       ))}
     </g>
