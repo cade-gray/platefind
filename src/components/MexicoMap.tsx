@@ -22,13 +22,13 @@ const TAGS: Array<{ code: string; x: number; y: number }> = [
 const TAG_W = 132;
 const TAG_H = 64;
 
-export function MexicoMap({ found, nearby, available, onToggle }: MexicoMapProps) {
+export function MexicoMap({ found, complete, nearby, available, onSelect }: MexicoMapProps) {
   const { width, height } = MEXICO_VIEWBOX;
   const keyToggle = (code: string) => (event: KeyboardEvent) => {
     if (!available.has(code)) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      onToggle(code);
+      onSelect(code);
     }
   };
 
@@ -39,7 +39,7 @@ export function MexicoMap({ found, nearby, available, onToggle }: MexicoMapProps
       role="group"
       aria-label="Map of Mexico's states showing which plates you have found"
     >
-      <MapShapes paths={MEXICO_PATHS} found={found} nearby={nearby} available={available} onToggle={onToggle} />
+      <MapShapes paths={MEXICO_PATHS} found={found} complete={complete} nearby={nearby} available={available} onSelect={onSelect} />
 
       {TAGS.map(({ code, x, y }) => {
         const [ax, ay] = MEXICO_SMALL_ANCHORS[code];
@@ -51,14 +51,15 @@ export function MexicoMap({ found, nearby, available, onToggle }: MexicoMapProps
             key={code}
             className="callout"
             data-found={found.has(code)}
-            onClick={tappable ? () => onToggle(code) : undefined}
+            data-complete={complete?.has(code) ?? false}
+            onClick={tappable ? () => onSelect(code) : undefined}
             style={{ cursor: tappable ? "pointer" : "default" }}
             role="button"
             tabIndex={tappable ? 0 : -1}
-            aria-pressed={found.has(code)}
+            aria-label={shapeLabel(code, found, available, complete)}
             onKeyDown={keyToggle(code)}
           >
-            <title>{shapeLabel(code, found, available)}</title>
+            <title>{shapeLabel(code, found, available, complete)}</title>
             <line className="callout-line" x1={ax} y1={ay} x2={tx} y2={y + TAG_H / 2} style={{ strokeWidth: 1.6 }} />
             <circle cx={ax} cy={ay} r={3.5} className="callout-dot" />
             <rect className="callout-box" x={x} y={y} width={TAG_W} height={TAG_H} rx={10} />

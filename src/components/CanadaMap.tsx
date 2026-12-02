@@ -12,7 +12,7 @@ type CanadaMapProps = Omit<Parameters<typeof MapShapes>[0], "paths">;
  */
 const PE_BOX = { x: 846, y: 650, w: 144, h: 70 };
 
-export function CanadaMap({ found, nearby, available, onToggle }: CanadaMapProps) {
+export function CanadaMap({ found, complete, nearby, available, onSelect }: CanadaMapProps) {
   const { width, height } = CANADA_VIEWBOX;
   const tappable = available.has("PE");
 
@@ -25,25 +25,26 @@ export function CanadaMap({ found, nearby, available, onToggle }: CanadaMapProps
       role="group"
       aria-label="Map of Canada's provinces and territories showing which plates you have found"
     >
-      <MapShapes paths={PROVINCE_PATHS} found={found} nearby={nearby} available={available} onToggle={onToggle} />
+      <MapShapes paths={PROVINCE_PATHS} found={found} complete={complete} nearby={nearby} available={available} onSelect={onSelect} />
 
       <g
         className="callout"
         data-found={found.has("PE")}
-        onClick={tappable ? () => onToggle("PE") : undefined}
+        data-complete={complete?.has("PE") ?? false}
+        onClick={tappable ? () => onSelect("PE") : undefined}
         style={{ cursor: tappable ? "pointer" : "default" }}
         role="button"
         tabIndex={tappable ? 0 : -1}
-        aria-pressed={found.has("PE")}
+        aria-label={shapeLabel("PE", found, available, complete)}
         onKeyDown={(event) => {
           if (!tappable) return;
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            onToggle("PE");
+            onSelect("PE");
           }
         }}
       >
-        <title>{shapeLabel("PE", found, available)}</title>
+        <title>{shapeLabel("PE", found, available, complete)}</title>
         <line
           className="callout-line"
           x1={PEI_ANCHOR[0]}

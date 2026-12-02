@@ -8,7 +8,7 @@ type NorthAmericaMapProps = Omit<Parameters<typeof MapShapes>[0], "paths">;
  * has no callout tags: at this scale the smallest states are specks, so the
  * single-country views, with their tags, are where you go to tap those.
  */
-export function NorthAmericaMap({ found, nearby, available, onToggle }: NorthAmericaMapProps) {
+export function NorthAmericaMap({ found, complete, nearby, available, onSelect }: NorthAmericaMapProps) {
   const { width, height } = NORTH_AMERICA_VIEWBOX;
   const { x, y, w, h } = HAWAII_INSET;
 
@@ -22,7 +22,7 @@ export function NorthAmericaMap({ found, nearby, available, onToggle }: NorthAme
       aria-label="Map of the United States, Canada and Mexico showing which plates you have found"
     >
       <rect className="map-inset" x={x} y={y} width={w} height={h} rx={10} />
-      <MapShapes paths={NORTH_AMERICA_PATHS} found={found} nearby={nearby} available={available} onToggle={onToggle} />
+      <MapShapes paths={NORTH_AMERICA_PATHS} found={found} complete={complete} nearby={nearby} available={available} onSelect={onSelect} />
     </svg>
   );
 }

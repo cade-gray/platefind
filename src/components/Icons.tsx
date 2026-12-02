@@ -85,6 +85,14 @@ export function CheckIcon({ size = 18, className }: IconProps) {
   );
 }
 
+export function ChevronDownIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" className={className} aria-hidden="true">
+      <path d="M4.5 7 L9 11.5 L13.5 7" {...stroke} strokeWidth={2} />
+    </svg>
+  );
+}
+
 export function PinIcon({ size = 18, className }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 18 18" className={className} aria-hidden="true">

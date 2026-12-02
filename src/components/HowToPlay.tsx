@@ -8,7 +8,7 @@ const STEPS = [
   },
   {
     title: "Tap the plate the moment you call it",
-    body: "Hit a state on the map or find its plate in the list. Fifty states plus D.C., Canada’s ten provinces and three territories, Mexico’s 31 states plus Mexico City, and the map fills in behind you as the miles go by.",
+    body: "Every state is a stack of its plates, standard plate on top and the popular specialty plates behind it. Tap a state on the map or its stack in the list to fan the plates out, and check off the one you saw. A state turns light green on its first plate and full green once you have found every one.",
   },
   {
     title: "Let it tell you what's around",

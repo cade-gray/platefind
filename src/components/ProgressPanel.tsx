@@ -1,6 +1,7 @@
 import { NearbyPanel } from "./NearbyPanel";
-import { RefreshIcon } from "./Icons";
+import { CheckIcon, RefreshIcon } from "./Icons";
 import type { Nearby } from "../hooks/useNearby";
+import type { PlateStack } from "../lib/stacks";
 import type { BoardPlate } from "../types";
 
 export interface TripCount {
@@ -10,14 +11,17 @@ export interface TripCount {
 }
 
 interface ProgressPanelProps {
+  /** Plates found, across every stack. */
   found: number;
   total: number;
+  /** States (and provinces) with at least one plate found, and with every plate found. */
+  places: { found: number; complete: number; total: number; label: string };
   /** Per-region tallies; empty while the list only holds one country. */
   breakdown: TripCount[];
   lastFound: BoardPlate | null;
   nearby: Nearby;
-  plateFor: (code: string) => BoardPlate | undefined;
-  onToggle: (id: number) => void;
+  stackFor: (code: string) => PlateStack | undefined;
+  onOpenStack: (stack: PlateStack) => void;
   onReset: () => void;
 }
 
@@ -27,11 +31,12 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 export function ProgressPanel({
   found,
   total,
+  places,
   breakdown,
   lastFound,
   nearby,
-  plateFor,
-  onToggle,
+  stackFor,
+  onOpenStack,
   onReset,
 }: ProgressPanelProps) {
   const fraction = total > 0 ? found / total : 0;
@@ -64,6 +69,25 @@ export function ProgressPanel({
       <p className="text-center text-[15.5px] font-semibold">
         {total > 0 && found >= total ? "Every plate found" : `${Math.max(total - found, 0)} plates to go`}
       </p>
+
+      <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-3.5 py-3">
+        <div className="min-w-0">
+          <p className="text-[12.5px] font-semibold text-ink-2">{places.label}</p>
+          <p className="font-display text-[22px] font-bold leading-tight tabular-nums">
+            {places.found}
+            <span className="text-[15px] text-ink-3"> / {places.total}</span>
+          </p>
+        </div>
+        <div className="text-right">
+          <p className="text-[12.5px] font-semibold text-ink-2">All found</p>
+          <p className="flex items-center justify-end gap-1.5 font-display text-[22px] font-bold leading-tight tabular-nums text-accent">
+            <span className="flex size-5 items-center justify-center rounded-full bg-accent text-accent-ink">
+              <CheckIcon size={13} />
+            </span>
+            {places.complete}
+          </p>
+        </div>
+      </div>
 
       {breakdown.length > 0 && (
         // Stacked rows rather than side-by-side tiles: "North America" needs
@@ -100,11 +124,13 @@ export function ProgressPanel({
 
       <div className="flex items-baseline justify-between">
         <span className="text-[12.5px] font-semibold text-ink-3">Most recent</span>
-        <span className="text-sm font-semibold">{lastFound ? lastFound.state : "Nothing yet"}</span>
+        <span className="min-w-0 truncate text-right text-sm font-semibold">
+          {lastFound ? lastFound.state : "Nothing yet"}
+        </span>
       </div>
 
       <div className="mt-5">
-        <NearbyPanel nearby={nearby} plateFor={plateFor} onToggle={onToggle} />
+        <NearbyPanel nearby={nearby} stackFor={stackFor} onOpenStack={onOpenStack} />
       </div>
 
       <div className="grow" />

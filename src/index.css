@@ -41,6 +41,9 @@
   --color-tile-line: #c9d2cd;
   --color-tile-ink: #77847c;
 
+  /* a place with some of its plates found: halfway from an empty tile to found */
+  --color-partial: color-mix(in oklab, var(--color-accent) 50%, var(--color-tile));
+
 
   --shadow-card: 0 1px 2px rgba(15, 26, 21, 0.05), 0 10px 26px -16px rgba(15, 26, 21, 0.3);
 }
@@ -164,7 +167,9 @@
     stroke: var(--color-accent);
     stroke-width: 2;
   }
-  .state-shape[data-found="true"] { fill: var(--color-accent); }
+  /* some of a state's plates found: a lighter green; every plate: full green */
+  .state-shape[data-found="true"] { fill: var(--color-partial); }
+  .state-shape[data-complete="true"] { fill: var(--color-accent); }
   .state-shape[data-found="true"]:hover { opacity: 0.78; }
   .state-shape[data-nearby="true"][data-found="false"] {
     fill: var(--color-accent-soft);
@@ -182,7 +187,8 @@
   .callout:focus-visible { outline: none; }
   .callout:focus-visible .callout-box { stroke: var(--color-accent); stroke-width: 3; }
   .callout:hover .callout-box { fill: var(--color-tile-hover); stroke: var(--color-ink-3); }
-  .callout[data-found="true"] .callout-box { fill: var(--color-accent); stroke: var(--color-accent); }
+  .callout[data-found="true"] .callout-box { fill: var(--color-partial); stroke: var(--color-partial); }
+  .callout[data-complete="true"] .callout-box { fill: var(--color-accent); stroke: var(--color-accent); }
   .callout-label {
     font-family: var(--font-display);
     font-size: 12.5px;
@@ -192,7 +198,8 @@
     dominant-baseline: central;
     pointer-events: none;
   }
-  .callout[data-found="true"] .callout-label { fill: var(--color-accent-ink); }
+  .callout[data-complete="true"] .callout-label { fill: var(--color-accent-ink); }
+  .callout[data-found="true"][data-complete="false"] .callout-label { fill: var(--color-ink); }
 }
 
 @keyframes toast-timer {

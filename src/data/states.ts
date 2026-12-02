@@ -72,6 +72,23 @@ Object.assign(BY_NAME, {
 
 export type Country = "us" | "ca" | "mx";
 
+/**
+ * US plates that are not one of the 50 states. They share one "Other U.S."
+ * stack, in this order, with D.C. on top. D.C. keeps its own code so it still
+ * lights up on the map; the rest have no shape to light.
+ */
+export const OTHER_US: Array<{ state: string; kind: string }> = [
+  { state: "District of Columbia", kind: "District" },
+  { state: "Puerto Rico", kind: "Territory" },
+  { state: "U.S. Government", kind: "Federal" },
+  { state: "Diplomatic", kind: "State Dept." },
+  { state: "Native American tribes", kind: "Tribal" },
+  { state: "Guam", kind: "Territory" },
+  { state: "U.S. Virgin Islands", kind: "Territory" },
+  { state: "Northern Mariana Islands", kind: "Territory" },
+  { state: "American Samoa", kind: "Territory" },
+];
+
 /** Display name for a state or province code, falling back to the code itself. */
 export function placeName(code: string): string {
   return STATE_NAMES[code] ?? PROVINCE_NAMES[code] ?? MEXICO_NAMES[code] ?? code;
