@@ -7,6 +7,8 @@ export interface MapShapesProps {
   found: Set<string>;
   /** Codes with every plate in their stack spotted. */
   complete?: Set<string>;
+  /** Codes whose plate on this trip is a first for your passport. */
+  fresh?: Set<string>;
   /** Codes the app thinks are around you right now. */
   nearby?: Set<string>;
   /** Codes that exist in the plate list — anything else is not clickable. */
@@ -20,7 +22,7 @@ export interface MapShapesProps {
  * behave identically: tap or Enter/Space opens its stack, plates missing from
  * the list are dimmed and inert, and "nearby" gets its own highlight.
  */
-export function MapShapes({ paths, found, complete, nearby, available, onSelect }: MapShapesProps) {
+export function MapShapes({ paths, found, complete, fresh, nearby, available, onSelect }: MapShapesProps) {
   return (
     <g>
       {Object.keys(paths).map((code) => (
@@ -30,6 +32,7 @@ export function MapShapes({ paths, found, complete, nearby, available, onSelect 
           d={paths[code]}
           data-found={found.has(code)}
           data-complete={complete?.has(code) ?? false}
+          data-fresh={fresh?.has(code) ?? false}
           data-nearby={nearby?.has(code) ?? false}
           onClick={available.has(code) ? () => onSelect(code) : undefined}
           style={available.has(code) ? undefined : { cursor: "default", opacity: 0.55 }}

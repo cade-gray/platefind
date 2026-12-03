@@ -32,7 +32,7 @@ export function Modal({ open, onClose, labelledBy, children, showClose = true }:
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(9,17,13,.55)] backdrop-blur-[3px] sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[3px] sm:items-center"
       onClick={onClose}
     >
       <div
@@ -41,7 +41,7 @@ export function Modal({ open, onClose, labelledBy, children, showClose = true }:
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-line bg-surface p-6 shadow-card outline-none sm:max-w-[560px] sm:rounded-2xl sm:p-8"
+        className="glass glass-solid relative max-h-[92vh] w-full overflow-y-auto rounded-t-[28px] p-6 outline-none sm:max-w-[560px] sm:rounded-2xl sm:p-8"
         onClick={(event) => event.stopPropagation()}
       >
         {showClose && (
@@ -49,7 +49,7 @@ export function Modal({ open, onClose, labelledBy, children, showClose = true }:
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="absolute right-5 top-5 flex size-11 items-center justify-center rounded-lg border border-line bg-surface text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+            className="absolute right-5 top-5 flex size-11 items-center justify-center rounded-full bg-surface-3 text-ink-2 transition-colors hover:bg-line-2 hover:text-ink"
           >
             <CloseIcon />
           </button>

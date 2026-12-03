@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { CheckIcon, CloseIcon } from "./Icons";
+import { CheckIcon, CloseIcon, StarIcon } from "./Icons";
 import type { BoardPlate } from "../types";
 
 interface StateFoundToastProps {
@@ -7,6 +7,8 @@ interface StateFoundToastProps {
   /** "Ohio found!", "Ohio: all found!", or the plate's own name. */
   title: string;
   detail: string;
+  /** A first for the passport gets the star. */
+  fresh?: boolean;
   onUndo: () => void;
   onDismiss: () => void;
 }
@@ -14,7 +16,7 @@ interface StateFoundToastProps {
 const DURATION_MS = 3000;
 
 /** Confirms a find and offers a beat to undo a stray tap before it auto-dismisses. */
-export function StateFoundToast({ plate, title, detail, onUndo, onDismiss }: StateFoundToastProps) {
+export function StateFoundToast({ plate, title, detail, fresh = false, onUndo, onDismiss }: StateFoundToastProps) {
   useEffect(() => {
     const timer = window.setTimeout(onDismiss, DURATION_MS);
     return () => window.clearTimeout(timer);
@@ -24,12 +26,16 @@ export function StateFoundToast({ plate, title, detail, onUndo, onDismiss }: Sta
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-4 bottom-4 z-40 sm:inset-x-auto sm:left-1/2 sm:w-full sm:max-w-sm sm:-translate-x-1/2"
+      className="fixed inset-x-4 bottom-[calc(90px+env(safe-area-inset-bottom))] z-50 lg:bottom-6 sm:inset-x-auto sm:left-1/2 sm:w-full sm:max-w-sm sm:-translate-x-1/2"
     >
-      <div className="relative overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+      <div className="glass glass-solid relative overflow-hidden rounded-2xl">
         <div className="flex items-center gap-3 p-3.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-accent-line bg-accent-soft text-accent">
-            <CheckIcon size={18} />
+          <span
+            className={`flex size-9 shrink-0 items-center justify-center rounded-full border ${
+              fresh ? "border-trip-line bg-trip-soft text-trip" : "border-accent-line bg-accent-soft text-accent"
+            }`}
+          >
+            {fresh ? <StarIcon size={16} /> : <CheckIcon size={18} />}
           </span>
           <div className="min-w-0 grow">
             <p className="truncate text-[14.5px] font-bold leading-tight">{title}</p>
@@ -38,7 +44,7 @@ export function StateFoundToast({ plate, title, detail, onUndo, onDismiss }: Sta
           <button
             type="button"
             onClick={onUndo}
-            className="flex h-9 shrink-0 items-center justify-center rounded-lg border border-line-2 bg-surface px-3 text-[13px] font-semibold transition-colors hover:bg-surface-2"
+            className="flex h-9 shrink-0 items-center justify-center rounded-lg border border-line-2 bg-transparent px-3 text-[13px] font-semibold transition-colors hover:bg-surface-2"
           >
             Undo
           </button>
@@ -51,10 +57,10 @@ export function StateFoundToast({ plate, title, detail, onUndo, onDismiss }: Sta
             <CloseIcon size={15} />
           </button>
         </div>
-        <div className="h-1 w-full bg-surface-2">
+        <div className="h-1 w-full bg-surface-3">
           <div
             key={plate.id}
-            className="h-full origin-left bg-accent"
+            className={`h-full origin-left ${fresh ? "bg-trip" : "bg-accent"}`}
             style={{ animation: `toast-timer ${DURATION_MS}ms linear forwards` }}
           />
         </div>

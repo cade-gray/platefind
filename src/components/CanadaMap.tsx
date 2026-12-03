@@ -12,7 +12,7 @@ type CanadaMapProps = Omit<Parameters<typeof MapShapes>[0], "paths">;
  */
 const PE_BOX = { x: 846, y: 650, w: 144, h: 70 };
 
-export function CanadaMap({ found, complete, nearby, available, onSelect }: CanadaMapProps) {
+export function CanadaMap({ found, complete, fresh, nearby, available, onSelect }: CanadaMapProps) {
   const { width, height } = CANADA_VIEWBOX;
   const tappable = available.has("PE");
 
@@ -25,7 +25,7 @@ export function CanadaMap({ found, complete, nearby, available, onSelect }: Cana
       role="group"
       aria-label="Map of Canada's provinces and territories showing which plates you have found"
     >
-      <MapShapes paths={PROVINCE_PATHS} found={found} complete={complete} nearby={nearby} available={available} onSelect={onSelect} />
+      <MapShapes paths={PROVINCE_PATHS} found={found} complete={complete} fresh={fresh} nearby={nearby} available={available} onSelect={onSelect} />
 
       <g
         className="callout"

@@ -22,7 +22,7 @@ const TAGS: Array<{ code: string; x: number; y: number }> = [
 const TAG_W = 132;
 const TAG_H = 64;
 
-export function MexicoMap({ found, complete, nearby, available, onSelect }: MexicoMapProps) {
+export function MexicoMap({ found, complete, fresh, nearby, available, onSelect }: MexicoMapProps) {
   const { width, height } = MEXICO_VIEWBOX;
   const keyToggle = (code: string) => (event: KeyboardEvent) => {
     if (!available.has(code)) return;
@@ -39,7 +39,7 @@ export function MexicoMap({ found, complete, nearby, available, onSelect }: Mexi
       role="group"
       aria-label="Map of Mexico's states showing which plates you have found"
     >
-      <MapShapes paths={MEXICO_PATHS} found={found} complete={complete} nearby={nearby} available={available} onSelect={onSelect} />
+      <MapShapes paths={MEXICO_PATHS} found={found} complete={complete} fresh={fresh} nearby={nearby} available={available} onSelect={onSelect} />
 
       {TAGS.map(({ code, x, y }) => {
         const [ax, ay] = MEXICO_SMALL_ANCHORS[code];

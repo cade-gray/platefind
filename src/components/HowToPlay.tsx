@@ -4,19 +4,19 @@ import { SignalIcon } from "./Icons";
 const STEPS = [
   {
     title: "Watch the road, not the app",
-    body: "Every plate counts — parked, passing, or three lanes over. House rules decide whether the one in the rest-stop parking lot is fair game.",
+    body: "Every plate counts: parked, passing, or three lanes over. House rules decide whether the one in the rest-stop parking lot is fair game.",
   },
   {
-    title: "Tap the plate the moment you call it",
-    body: "Every state is a stack of its plates, standard plate on top and the popular specialty plates behind it. Tap a state on the map or its stack in the list to fan the plates out, and check off the one you saw. A state turns light green on its first plate and full green once you have found every one.",
+    title: "Type the state the moment you call it",
+    body: "Search on the Play tab, tap a state on the map, or tap one of the states near you. Its plates open with the standard plate first; tap + on the one you saw.",
   },
   {
-    title: "Let it tell you what's around",
-    body: "Turn on location and PlateFind flags the states whose plates you are actually likely to see from where you are right now.",
+    title: "Start a trip for every drive",
+    body: "A trip is a fresh board for one road trip. Plates you saw on earlier trips still show where you got them, and one tap counts them again for this one.",
   },
   {
-    title: "Reset when the next trip starts",
-    body: "Clearing the board asks first, because nobody wants to lose forty-one states to a stray tap.",
+    title: "Fill your plate passport",
+    body: "Every plate you log, on a trip or not, lands in your passport for good. A gold star marks a plate that is new to it.",
   },
 ];
 
