@@ -39,7 +39,9 @@ export function PlateGroups({ groups, onTrip, describeSighting, onToggle, onShow
             <StackStatus stack={stack} size="sm" />
             <ChevronRightIcon size={15} className="shrink-0 text-ink-3" />
           </button>
-          <ul className="mt-1.5 grid gap-2 md:grid-cols-2">
+          {/* explicit minmax(0, 1fr) tracks: a bare grid sizes its column to the widest
+              row's text, which pushed long plate names off a phone screen */}
+          <ul className="mt-1.5 grid grid-cols-1 gap-2 md:grid-cols-2">
             {plates.map((plate) => (
               <PlateRow
                 key={plate.id}

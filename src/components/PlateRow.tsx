@@ -46,7 +46,7 @@ export function PlateRow({ stack, plate, onTrip, describeSighting, onToggle, onS
 
   return (
     <li
-      className={`flex items-center gap-3 rounded-2xl border p-2.5 ${
+      className={`flex min-w-0 items-center gap-3 rounded-2xl border p-2.5 ${
         here ? "border-accent-line bg-accent-soft/60" : "border-line bg-surface-2/60"
       }`}
     >
@@ -61,12 +61,12 @@ export function PlateRow({ stack, plate, onTrip, describeSighting, onToggle, onS
       </button>
       <div className="min-w-0 grow">
         {showState && !stack.misc && (
-          <p className="truncate text-[11.5px] font-bold uppercase tracking-[0.05em] text-ink-3">{stack.name}</p>
+          <p className="text-[11.5px] font-bold uppercase tracking-[0.05em] text-ink-3 [overflow-wrap:anywhere]">{stack.name}</p>
         )}
-        <p className="truncate text-[14.5px] font-bold">{title}</p>
+        <p className="text-[14.5px] font-bold leading-snug [overflow-wrap:anywhere]">{title}</p>
         <p className={`mt-0.5 flex items-center gap-1 text-[12px] font-semibold ${tone}`}>
           {here && newToPassport && <StarIcon size={12} className="shrink-0" />}
-          <span className="line-clamp-2">{note}</span>
+          <span className="[overflow-wrap:anywhere]">{note}</span>
         </p>
       </div>
       <button
