@@ -249,3 +249,9 @@
   from { width: 100%; }
   to { width: 0%; }
 }
+
+/* the search box draws its own clear button */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}

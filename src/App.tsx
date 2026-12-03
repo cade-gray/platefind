@@ -8,6 +8,7 @@ import { HowToPlay } from "./components/HowToPlay";
 import { ChevronDownIcon, CloseIcon, InfoIcon, RoadIcon, SearchIcon, StarIcon } from "./components/Icons";
 import { NearbyStrip } from "./components/NearbyStrip";
 import { PassportView } from "./components/PassportView";
+import { PlateGroups, type PlateGroup } from "./components/PlateGroups";
 import { PlateDetail } from "./components/PlateDetail";
 import { PlateFace } from "./components/PlateFace";
 import { PlateMark } from "./components/PlateMark";
@@ -27,45 +28,55 @@ import { useNearby } from "./hooks/useNearby";
 import { usePlates } from "./hooks/usePlates";
 import { useTheme } from "./hooks/useTheme";
 import { useTrips, type Sighting } from "./hooks/useTrips";
-import type { Plate } from "./types";
+import type { BoardPlate, Plate } from "./types";
 
 type Filter = "all" | "missing" | "found";
+/** What Play lists: whole states (and territories), or plates one by one. */
+type Unit = "states" | "plates";
 
 const COUNTRY_LABEL: Record<MapView, string> = { all: "All", us: "USA", ca: "Canada", mx: "Mexico" };
 
 /**
- * On the Found filter a stack holds only the plates you've found. Its counts
- * still describe the whole stack, so its mark keeps reading "2/6".
+ * A state is missing until any of its plates is found, and found from then on.
+ * Its plates are counted one by one in the Plates view instead.
  */
-function onlyFound(stack: Stack): Stack {
-  const plates = stack.plates.filter((plate) => plate.found);
-  return plates.length ? { ...stack, plates } : stack;
+function stateInFilter(stack: Stack, filter: Filter) {
+  if (filter === "missing") return stack.status === "none";
+  if (filter === "found") return stack.status !== "none";
+  return true;
+}
+
+function plateInFilter(plate: BoardPlate, filter: Filter) {
+  if (filter === "missing") return !plate.found;
+  if (filter === "found") return plate.found;
+  return true;
 }
 
 /**
- * Apply the Found/Missing chip and the search box to the stacks. A stack
- * matches a search when its name or any of its plates do, ranked so state
- * names win over slogans and descriptions.
+ * The stacks the search box matches, best first: state names win over
+ * slogans and descriptions. Each match keeps the plates that matched, or all
+ * of them when the state's own name did.
  */
-function searchAndFilter(stacks: Stack[], filter: Filter, query: string) {
+function search(stacks: Stack[], query: string): PlateGroup[] {
   const needle = query.trim().toLowerCase();
-  const inFilter = stacks
-    .filter((stack) => {
-      if (filter === "found" && stack.status === "none") return false;
-      if (filter === "missing" && stack.status === "all") return false;
-      return true;
-    })
-    .map((stack) => (filter === "found" ? onlyFound(stack) : stack));
-  if (!needle) return inFilter;
-  return inFilter
+  if (!needle) return stacks.map((stack) => ({ stack, plates: stack.plates }));
+  return stacks
     .map((stack) => {
-      const ranks = stack.plates.map((plate) => searchRank(plate, needle)).filter((rank) => rank !== null);
-      if (stack.name.toLowerCase().includes(needle)) ranks.push(stack.name.toLowerCase().startsWith(needle) ? 1 : 3);
-      return { stack, rank: ranks.length ? Math.min(...(ranks as number[])) : null };
+      const name = stack.name.toLowerCase();
+      const nameRank = name.startsWith(needle) ? 1 : name.includes(needle) ? 3 : null;
+      const matched = stack.plates
+        .map((plate) => ({ plate, rank: searchRank(plate, needle) }))
+        .filter((entry): entry is { plate: BoardPlate; rank: number } => entry.rank !== null);
+      const ranks = [...matched.map((entry) => entry.rank), ...(nameRank === null ? [] : [nameRank])];
+      return {
+        stack,
+        plates: nameRank === null ? matched.map((entry) => entry.plate) : stack.plates,
+        rank: ranks.length ? Math.min(...ranks) : null,
+      };
     })
-    .filter(({ rank }) => rank !== null)
+    .filter((entry) => entry.rank !== null)
     .sort((a, b) => (a.rank as number) - (b.rank as number))
-    .map(({ stack }) => stack);
+    .map(({ stack, plates }) => ({ stack, plates }));
 }
 
 export default function App() {
@@ -79,13 +90,14 @@ export default function App() {
   const [mapPassport, setMapPassport] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [unit, setUnit] = useState<Unit>("states");
   const [country, setCountry] = useState<MapView>("all");
   const [mapView, setMapView] = useState<MapView>("us");
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<number | null>(null);
   const [showHow, setShowHow] = useState(false);
   const [showReset, setShowReset] = useState(false);
-  const [justFound, setJustFound] = useState<{ id: number; fresh: boolean } | null>(null);
+  const [justFound, setJustFound] = useState<{ id: number; fresh: boolean; at: number } | null>(null);
   const wide = useMediaQuery("(min-width: 1024px)");
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -131,11 +143,41 @@ export default function App() {
     () => (country === "all" ? board.stacks : board.stacks.filter((stack) => stack.country === country)),
     [board.stacks, country],
   );
-  const visible = useMemo(() => searchAndFilter(scoped, filter, query), [scoped, filter, query]);
+  const matched = useMemo(() => search(scoped, query), [scoped, query]);
+  const visibleStates = useMemo(
+    () => matched.map(({ stack }) => stack).filter((stack) => stateInFilter(stack, filter)),
+    [matched, filter],
+  );
+  const visibleGroups = useMemo(
+    () =>
+      matched
+        .map(({ stack, plates }) => ({ stack, plates: plates.filter((plate) => plateInFilter(plate, filter)) }))
+        .filter((group) => group.plates.length > 0),
+    [matched, filter],
+  );
+  const visibleCount =
+    unit === "states" ? visibleStates.length : visibleGroups.reduce((sum, group) => sum + group.plates.length, 0);
+
+  // Counts for the chips: the country picked, before the search box narrows it.
+  const counts = useMemo(() => {
+    const plateList = scoped.flatMap((stack) => stack.plates);
+    return {
+      states: {
+        all: scoped.length,
+        missing: scoped.filter((stack) => stateInFilter(stack, "missing")).length,
+        found: scoped.filter((stack) => stateInFilter(stack, "found")).length,
+      },
+      plates: {
+        all: plateList.length,
+        missing: plateList.filter((plate) => !plate.found).length,
+        found: plateList.filter((plate) => plate.found).length,
+      },
+    };
+  }, [scoped]);
   const multiCountry = board.countries.ca.total > 0 || board.countries.mx.total > 0;
 
   const fullOpen = board.stacks.find((stack) => stack.key === openKey) ?? null;
-  const openStack = fullOpen && filter === "found" && tab === "play" ? onlyFound(fullOpen) : fullOpen;
+  const openStack = fullOpen;
   const passportFoundFor = (stack: Stack) =>
     passport.stacks.find((item) => item.key === stack.key)?.found ?? stack.found;
 
@@ -144,7 +186,7 @@ export default function App() {
   const handleToggle = (id: number) => {
     const log = logFor(id);
     trips.toggle(id);
-    setJustFound(log.here ? null : { id, fresh: !log.inPassport });
+    setJustFound(log.here ? null : { id, fresh: !log.inPassport, at: Date.now() });
   };
 
   const showStack = (stack: Stack) => setOpenKey(stack.key);
@@ -370,39 +412,90 @@ export default function App() {
               ))}
           </div>
         )}
-        <div className="flex gap-1 rounded-2xl border border-line bg-surface-2 p-1">
+        <div className="flex gap-1 rounded-2xl border border-line bg-surface-2 p-1" role="group" aria-label="List states or plates">
           {(
             [
-              { key: "all", label: "Everything" },
-              { key: "missing", label: "Missing" },
-              { key: "found", label: "Found" },
+              { key: "states", label: "States" },
+              { key: "plates", label: "Plates" },
             ] as const
           ).map(({ key, label }) => (
             <button
               key={key}
               type="button"
-              onClick={() => setFilter(key)}
-              aria-pressed={filter === key}
-              className={`h-9 rounded-xl px-3 text-[13px] font-semibold transition-colors ${
-                filter === key ? "bg-surface-3 text-ink shadow-sm" : "text-ink-2 hover:text-ink"
+              onClick={() => setUnit(key)}
+              aria-pressed={unit === key}
+              className={`h-9 rounded-xl px-3.5 text-[13px] font-semibold transition-colors ${
+                unit === key ? "bg-ink text-bg" : "text-ink-2 hover:text-ink"
               }`}
             >
               {label}
             </button>
           ))}
         </div>
-        <span className="ml-auto text-[12.5px] font-semibold text-ink-3">
-          {visible.length === scoped.length ? `${scoped.length} places` : `${visible.length} of ${scoped.length}`}
-        </span>
+        <div className="flex gap-1 rounded-2xl border border-line bg-surface-2 p-1" role="group" aria-label="Which to show">
+          {(["all", "missing", "found"] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilter(key)}
+              aria-pressed={filter === key}
+              aria-label={`${{ all: "All", missing: "Missing", found: "Found" }[key]} ${unit}: ${counts[unit][key]}`}
+              className={`flex h-9 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold transition-colors ${
+                filter === key ? "bg-surface-3 text-ink shadow-sm" : "text-ink-2 hover:text-ink"
+              }`}
+            >
+              {{ all: "All", missing: "Missing", found: "Found" }[key]}
+              <span
+                className={`font-display text-[12px] font-bold tabular-nums ${
+                  filter === key && key === "found" ? "text-accent" : "text-ink-3"
+                }`}
+              >
+                {counts[unit][key]}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      {visible.length > 0 ? (
-        <StateList stacks={visible} selectedKey={wide ? openKey : null} nearbyCodes={nearbyCodes} onOpen={showStack} />
+      <p className="-mt-1 text-[13px] text-ink-2">
+        {query.trim()
+          ? `${visibleCount} ${unit === "states" ? (visibleCount === 1 ? "state" : "states") : visibleCount === 1 ? "plate" : "plates"} match “${query.trim()}”`
+          : {
+              states: {
+                all: "Every state, province and territory. Tap one to see its plates.",
+                missing: "States and territories with no plate found yet.",
+                found: "States and territories with at least one plate found.",
+              },
+              plates: {
+                all: "Every plate, under its state.",
+                missing: "Plates still to find, under their state.",
+                found: "Plates you’ve found, under their state.",
+              },
+            }[unit][filter]}
+      </p>
+
+      {visibleCount > 0 ? (
+        unit === "states" ? (
+          <StateList stacks={visibleStates} selectedKey={wide ? openKey : null} nearbyCodes={nearbyCodes} onOpen={showStack} />
+        ) : (
+          <PlateGroups
+            groups={visibleGroups}
+            onTrip={Boolean(activeTrip)}
+            describeSighting={describeSighting}
+            onToggle={handleToggle}
+            onShowDetail={(plate) => setDetailId(plate.id)}
+            onOpenStack={showStack}
+          />
+        )
       ) : (
         board.plates.length > 0 && (
           <div className="flex flex-col items-center rounded-3xl border border-line bg-surface px-6 py-12 text-center">
             <h3 className="text-lg font-semibold">
-              {query ? `Nothing matches “${query}”${country === "all" ? "" : ` in ${COUNTRY_LABEL[country]}`}` : "Nothing here yet"}
+              {query
+                ? `Nothing matches “${query}”${country === "all" ? "" : ` in ${COUNTRY_LABEL[country]}`}`
+                : filter === "found"
+                  ? `No ${unit} found yet`
+                  : `No ${unit} left to find`}
             </h3>
             <p className="mt-2 max-w-sm text-sm text-ink-2">
               Try a state or province, a slogan like “Live Free or Die”, or clear the filters.
@@ -607,6 +700,8 @@ export default function App() {
       />
       {justFound && toastPlate && toast && (
         <StateFoundToast
+          // a new find, even of the same plate again, starts a fresh toast and timer
+          key={justFound.at}
           plate={toastPlate}
           title={toast.title}
           detail={toast.detail}
