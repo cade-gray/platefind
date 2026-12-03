@@ -68,7 +68,13 @@ export function BoardMap({ board, view, onView, nearbyCodes, onSelect, trip, loa
           {loading ? "Loading the plate list…" : "No plate list available yet."}
         </div>
       ) : (
-        <div role="tabpanel" aria-label={{ all: "North America", us: "USA", ca: "Canada", mx: "Mexico" }[view]}>
+        // A fixed-height frame: each country's map is a different shape, so the
+        // map fits inside it instead, and the legend and cards below stay put.
+        <div
+          role="tabpanel"
+          aria-label={{ all: "North America", us: "USA", ca: "Canada", mx: "Mexico" }[view]}
+          className="h-[300px] sm:h-[420px] lg:h-[480px] [&>svg]:mx-auto [&>svg]:h-full! [&>svg]:max-h-none! [&>svg]:w-full!"
+        >
           {view === "mx" && countries.mx.total > 0 ? (
             <MexicoMap {...props} />
           ) : view === "all" && multi ? (

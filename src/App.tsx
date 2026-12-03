@@ -392,9 +392,14 @@ export default function App() {
         </section>
       )}
 
-      <div className="mt-1 flex flex-wrap items-center gap-2">
+      {/*
+        Every segment has a fixed share of its control, and each count sits under
+        its label, so switching country (2-digit counts in Canada, 3-digit in the
+        US) or States/Plates never changes a control's width or moves the rows.
+      */}
+      <div className="mt-1 flex flex-col gap-2 lg:max-w-[720px] lg:flex-row lg:items-stretch">
         {multiCountry && (
-          <div className="flex gap-1 rounded-2xl border border-line bg-surface-2 p-1">
+          <div className="grid grid-cols-4 gap-1 rounded-2xl border border-line bg-surface-2 p-1 lg:w-[300px] lg:shrink-0">
             {(["all", "us", "ca", "mx"] as const)
               .filter((key) => key === "all" || board.countries[key].total > 0)
               .map((key) => (
@@ -403,7 +408,7 @@ export default function App() {
                   type="button"
                   onClick={() => setCountry(key)}
                   aria-pressed={country === key}
-                  className={`h-9 rounded-xl px-3 text-[13px] font-semibold transition-colors ${
+                  className={`h-11 min-w-0 rounded-xl text-[13px] font-semibold transition-colors ${
                     country === key ? "bg-surface-3 text-ink shadow-sm" : "text-ink-2 hover:text-ink"
                   }`}
                 >
@@ -412,7 +417,8 @@ export default function App() {
               ))}
           </div>
         )}
-        <div className="flex gap-1 rounded-2xl border border-line bg-surface-2 p-1" role="group" aria-label="List states or plates">
+        <div className="flex min-w-0 grow gap-2">
+        <div className="grid w-[132px] shrink-0 grid-cols-2 gap-1 rounded-2xl border border-line bg-surface-2 p-1" role="group" aria-label="List states or plates">
           {(
             [
               { key: "states", label: "States" },
@@ -424,7 +430,7 @@ export default function App() {
               type="button"
               onClick={() => setUnit(key)}
               aria-pressed={unit === key}
-              className={`h-9 rounded-xl px-3.5 text-[13px] font-semibold transition-colors ${
+              className={`h-11 min-w-0 rounded-xl text-[13px] font-semibold transition-colors ${
                 unit === key ? "bg-ink text-bg" : "text-ink-2 hover:text-ink"
               }`}
             >
@@ -432,7 +438,7 @@ export default function App() {
             </button>
           ))}
         </div>
-        <div className="flex gap-1 rounded-2xl border border-line bg-surface-2 p-1" role="group" aria-label="Which to show">
+        <div className="grid min-w-0 grow grid-cols-3 gap-1 rounded-2xl border border-line bg-surface-2 p-1" role="group" aria-label="Which to show">
           {(["all", "missing", "found"] as const).map((key) => (
             <button
               key={key}
@@ -440,13 +446,13 @@ export default function App() {
               onClick={() => setFilter(key)}
               aria-pressed={filter === key}
               aria-label={`${{ all: "All", missing: "Missing", found: "Found" }[key]} ${unit}: ${counts[unit][key]}`}
-              className={`flex h-9 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold transition-colors ${
+              className={`flex h-11 min-w-0 flex-col items-center justify-center rounded-xl text-[13px] font-semibold leading-tight transition-colors ${
                 filter === key ? "bg-surface-3 text-ink shadow-sm" : "text-ink-2 hover:text-ink"
               }`}
             >
               {{ all: "All", missing: "Missing", found: "Found" }[key]}
               <span
-                className={`font-display text-[12px] font-bold tabular-nums ${
+                className={`font-display text-[11.5px] font-bold tabular-nums ${
                   filter === key && key === "found" ? "text-accent" : "text-ink-3"
                 }`}
               >
@@ -454,6 +460,7 @@ export default function App() {
               </span>
             </button>
           ))}
+        </div>
         </div>
       </div>
 
