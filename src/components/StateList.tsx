@@ -16,7 +16,7 @@ interface StateListProps {
  */
 export function StateList({ stacks, selectedKey, nearbyCodes, onOpen }: StateListProps) {
   return (
-    <ul className="grid overflow-hidden rounded-3xl border border-line bg-surface md:grid-cols-2">
+    <ul className="grid grid-cols-1 overflow-hidden rounded-3xl border border-line bg-surface md:grid-cols-2">
       {stacks.map((stack) => {
         const nearby = stack.plates.some((plate) => plate.code && nearbyCodes.has(plate.code));
         const fresh = stack.plates.some((plate) => plate.found && plate.log.newToPassport);
