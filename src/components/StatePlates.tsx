@@ -1,6 +1,6 @@
-import { CheckIcon, CloseIcon, PlusIcon, StarIcon } from "./Icons";
-import { PlateFace } from "./PlateFace";
-import { plateMeta, plateTitle, type PlateStack } from "../lib/stacks";
+import { CloseIcon } from "./Icons";
+import { PlateRow } from "./PlateRow";
+import type { PlateStack } from "../lib/stacks";
 import type { Sighting } from "../hooks/useTrips";
 import type { BoardPlate } from "../types";
 
@@ -74,78 +74,17 @@ export function StatePlates({
       </div>
 
       <ul className="mt-4 flex flex-col gap-2.5">
-        {stack.plates.map((plate) => {
-          const title = plateTitle(stack, plate);
-          const { here, inPassport, newToPassport, firstElsewhere } = plate.log;
-          // With no trip running the board is the passport: a plate stamped on a
-          // trip is found here too, and only that trip can take it back off.
-          const locked = !tripName && inPassport && !here;
-          const checked = here || locked;
-
-          let note: string;
-          let tone = "text-ink-3";
-          if (here && newToPassport) {
-            note = "New to your passport";
-            tone = "text-trip";
-          } else if (here) {
-            note = firstElsewhere ? `Found · first stamped ${describeSighting(firstElsewhere)}` : "Found";
-            tone = "text-accent";
-          } else if (firstElsewhere) {
-            note = `In your passport · ${describeSighting(firstElsewhere)}`;
-            tone = "text-ink-2";
-          } else {
-            note = plateMeta(stack, plate) || "Not found yet";
-          }
-
-          return (
-            <li
-              key={plate.id}
-              className={`flex items-center gap-3 rounded-2xl border p-2.5 ${
-                here ? "border-accent-line bg-accent-soft/60" : "border-line bg-surface-2/60"
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => onShowDetail(plate)}
-                aria-label={`Details for ${stack.name} ${title}`}
-                className="w-[104px] shrink-0 overflow-hidden rounded-md"
-                style={{ containerType: "inline-size" }}
-              >
-                <PlateFace plate={plate} className="rounded-md" />
-              </button>
-              <div className="min-w-0 grow">
-                <p className="truncate text-[14.5px] font-bold">{title}</p>
-                <p className={`mt-0.5 flex items-center gap-1 text-[12px] font-semibold ${tone}`}>
-                  {here && newToPassport && <StarIcon size={12} className="shrink-0" />}
-                  <span className="line-clamp-2">{note}</span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onToggle(plate.id)}
-                disabled={locked}
-                aria-pressed={here}
-                aria-label={
-                  locked
-                    ? `${title}: stamped on a trip`
-                    : here
-                      ? `Unmark ${stack.name} ${title}`
-                      : `Mark ${stack.name} ${title} as found${tripName ? " on this trip" : ""}`
-                }
-                title={locked ? "Stamped on a trip. Open that trip to remove it." : undefined}
-                className={`flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
-                  here
-                    ? "border-accent bg-accent text-accent-ink"
-                    : locked
-                      ? "cursor-default border-accent-line bg-transparent text-accent"
-                      : "border-line-2 text-ink-2 hover:border-accent hover:text-accent"
-                }`}
-              >
-                {checked ? <CheckIcon size={19} /> : <PlusIcon size={17} />}
-              </button>
-            </li>
-          );
-        })}
+        {stack.plates.map((plate) => (
+          <PlateRow
+            key={plate.id}
+            stack={stack}
+            plate={plate}
+            onTrip={Boolean(tripName)}
+            describeSighting={describeSighting}
+            onToggle={onToggle}
+            onShowDetail={onShowDetail}
+          />
+        ))}
       </ul>
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { CheckIcon, CloseIcon, StarIcon } from "./Icons";
 import type { BoardPlate } from "../types";
 
@@ -17,10 +17,18 @@ const DURATION_MS = 3000;
 
 /** Confirms a find and offers a beat to undo a stray tap before it auto-dismisses. */
 export function StateFoundToast({ plate, title, detail, fresh = false, onUndo, onDismiss }: StateFoundToastProps) {
+  // The parent hands over a fresh onDismiss on every render, and it re-renders
+  // often (a toggle, a location fix). Keying the timer on that function restarted
+  // it each time, so the toast outlived its bar. Key it on the plate instead, the
+  // same as the bar's animation, so both start, and end, together.
+  const dismiss = useRef(onDismiss);
   useEffect(() => {
-    const timer = window.setTimeout(onDismiss, DURATION_MS);
-    return () => window.clearTimeout(timer);
+    dismiss.current = onDismiss;
   }, [onDismiss]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => dismiss.current(), DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [plate.id]);
 
   return (
     <div
