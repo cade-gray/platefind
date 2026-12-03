@@ -1,3 +1,5 @@
+import type { PlateLog } from "./hooks/useTrips";
+
 /** A plate design as returned by api.platefind.app. */
 export interface Plate {
   id: number;
@@ -24,7 +26,10 @@ export interface BoardPlate extends Plate {
   face: string;
   ink: string;
   edge: string;
+  /** Counts on the board you are playing: this trip, or the passport with no trip running. */
   found: boolean;
+  /** Where else this plate has been logged, and whether it is a first. */
+  log: PlateLog;
 }
 
 export type Theme = "light" | "dark";

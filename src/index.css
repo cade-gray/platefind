@@ -36,6 +36,17 @@
   --color-warn-soft: #fbf1dc;
   --color-warn-line: #e6cd96;
 
+  /* a trip, and a plate that is new to your passport */
+  --color-trip: #9a6200;
+  --color-trip-soft: #fbf1dc;
+  --color-trip-line: #e6cd96;
+  --color-trip-ink: #ffffff;
+  --color-trip-fill: #f0b43c;
+
+  --color-glass: rgba(255, 255, 255, 0.72);
+  --color-glass-line: rgba(15, 26, 21, 0.1);
+  --color-glass-hi: rgba(255, 255, 255, 0.9);
+
   --color-tile: #dfe5e1;
   --color-tile-hover: #d1dad5;
   --color-tile-line: #c9d2cd;
@@ -49,19 +60,20 @@
 }
 
 [data-theme="dark"] {
-  --color-bg: #0d1411;
-  --color-surface: #141c18;
-  --color-surface-2: #1a231e;
-  --color-surface-3: #212c26;
-  --color-line: #26312b;
-  --color-line-2: #3a483f;
+  /* true black: an OLED phone at night shows nothing but the board */
+  --color-bg: #000000;
+  --color-surface: #0e0f10;
+  --color-surface-2: #16181a;
+  --color-surface-3: #1f2224;
+  --color-line: #1d2022;
+  --color-line-2: #2f3336;
 
-  --color-ink: #e9efeb;
-  --color-ink-2: #98a69e;
-  --color-ink-3: #6d7b74;
+  --color-ink: #f2f4f3;
+  --color-ink-2: #a3aba7;
+  --color-ink-3: #7f8884;
 
   --color-accent: #33d489;
-  --color-accent-soft: #102c1f;
+  --color-accent-soft: #0d2419;
   --color-accent-line: #1d5a3c;
   --color-accent-ink: #04140c;
 
@@ -73,14 +85,24 @@
   --color-warn-soft: #29200f;
   --color-warn-line: #4d3c17;
 
-  --color-tile: #202b25;
-  --color-tile-hover: #2b3831;
-  --color-tile-line: #2e3a33;
-  --color-tile-ink: #7d8b83;
+  --color-trip: #f5b942;
+  --color-trip-soft: #241a07;
+  --color-trip-line: #5a4417;
+  --color-trip-ink: #1a1200;
+  --color-trip-fill: #f5b942;
+
+  --color-glass: rgba(30, 32, 34, 0.62);
+  --color-glass-line: rgba(255, 255, 255, 0.12);
+  --color-glass-hi: rgba(255, 255, 255, 0.09);
+
+  --color-tile: #26292b;
+  --color-tile-hover: #33373a;
+  --color-tile-line: #33373a;
+  --color-tile-ink: #8a928e;
 
   /* a plate is a physical object: it stays light even at night */
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 32px -18px rgba(0, 0, 0, 0.9);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.6), 0 12px 32px -18px rgba(0, 0, 0, 1);
 }
 
 @layer base {
@@ -153,6 +175,18 @@
     filter: drop-shadow(0 0 6px var(--color-accent));
   }
 
+  /* --- liquid glass: bars and sheets that float over the board --- */
+  .glass {
+    background: var(--color-glass);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+    border: 1px solid var(--color-glass-line);
+    box-shadow: inset 0 1px 0 var(--color-glass-hi), 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+  }
+
+  /* sheets hold reading, so they let less of the board through */
+  .glass-solid { background: color-mix(in oklab, var(--color-surface) 90%, transparent); }
+
   /* --- the board --- */
   .state-shape {
     fill: var(--color-tile);
@@ -171,6 +205,8 @@
   .state-shape[data-found="true"] { fill: var(--color-partial); }
   .state-shape[data-complete="true"] { fill: var(--color-accent); }
   .state-shape[data-found="true"]:hover { opacity: 0.78; }
+  /* a state whose plate on this trip is a first for your passport */
+  .state-shape[data-fresh="true"] { fill: var(--color-trip-fill); }
   .state-shape[data-nearby="true"][data-found="false"] {
     fill: var(--color-accent-soft);
     stroke: var(--color-accent-line);
@@ -189,6 +225,7 @@
   .callout:hover .callout-box { fill: var(--color-tile-hover); stroke: var(--color-ink-3); }
   .callout[data-found="true"] .callout-box { fill: var(--color-partial); stroke: var(--color-partial); }
   .callout[data-complete="true"] .callout-box { fill: var(--color-accent); stroke: var(--color-accent); }
+  .callout[data-fresh="true"] .callout-box { fill: var(--color-trip-fill); stroke: var(--color-trip-fill); }
   .callout-label {
     font-family: var(--font-display);
     font-size: 12.5px;
@@ -200,6 +237,12 @@
   }
   .callout[data-complete="true"] .callout-label { fill: var(--color-accent-ink); }
   .callout[data-found="true"][data-complete="false"] .callout-label { fill: var(--color-ink); }
+  .callout[data-fresh="true"] .callout-label { fill: #1a1200; }
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
 }
 
 @keyframes toast-timer {

@@ -124,3 +124,71 @@ export function HeadlightIcon({ size = 20, className }: IconProps) {
     </svg>
   );
 }
+
+/** The Play tab: a plate. */
+export function PlateIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" className={className} aria-hidden="true">
+      <rect x="1.8" y="5" width="14.4" height="8.4" rx="1.8" {...stroke} />
+      <path d="M5 9.2 H9" {...stroke} />
+    </svg>
+  );
+}
+
+export function MapIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" className={className} aria-hidden="true">
+      <path d="M2.2 4.6 L6.6 2.6 L11.4 4.6 L15.8 2.6 V13.4 L11.4 15.4 L6.6 13.4 L2.2 15.4 Z" {...stroke} />
+      <path d="M6.6 2.6 V13.4 M11.4 4.6 V15.4" {...stroke} />
+    </svg>
+  );
+}
+
+/** Trips: a road running to the horizon. */
+export function RoadIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" className={className} aria-hidden="true">
+      <path d="M6.6 2.4 L2.6 15.6 M11.4 2.4 L15.4 15.6" {...stroke} />
+      <path d="M9 3 V5 M9 7.6 V10 M9 12.6 V15.4" {...stroke} />
+    </svg>
+  );
+}
+
+/** The plate passport. */
+export function PassportIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" className={className} aria-hidden="true">
+      <rect x="3.4" y="1.8" width="11.2" height="14.4" rx="1.6" {...stroke} />
+      <circle cx="9" cy="8" r="2.6" {...stroke} />
+      <path d="M6.4 12.8 H11.6" {...stroke} />
+    </svg>
+  );
+}
+
+export function PlusIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" className={className} aria-hidden="true">
+      <path d="M9 3.6 V14.4 M3.6 9 H14.4" {...stroke} strokeWidth={2.2} />
+    </svg>
+  );
+}
+
+export function ChevronRightIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" className={className} aria-hidden="true">
+      <path d="M7 4.5 L11.5 9 L7 13.5" {...stroke} strokeWidth={2} />
+    </svg>
+  );
+}
+
+/** A first for the passport. */
+export function StarIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" className={className} aria-hidden="true">
+      <path
+        d="M9 1.9 L11.1 6.2 L15.8 6.9 L12.4 10.2 L13.2 14.9 L9 12.7 L4.8 14.9 L5.6 10.2 L2.2 6.9 L6.9 6.2 Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}

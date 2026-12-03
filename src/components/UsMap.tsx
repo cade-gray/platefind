@@ -25,7 +25,7 @@ const CALLOUT_X = 910;
 const CALLOUT_W = 62;
 const CALLOUT_H = 26;
 
-export function UsMap({ found, complete, nearby, available, onSelect }: UsMapProps) {
+export function UsMap({ found, complete, fresh, nearby, available, onSelect }: UsMapProps) {
   // Below tablet width the callout tags would render at about four pixels of
   // type, so the map crops to the mainland and the list handles the small ones.
   const roomForCallouts = useMediaQuery("(min-width: 768px)");
@@ -38,7 +38,7 @@ export function UsMap({ found, complete, nearby, available, onSelect }: UsMapPro
       role="group"
       aria-label="Map of the United States showing which plates you have found"
     >
-      <MapShapes paths={STATE_PATHS} found={found} complete={complete} nearby={nearby} available={available} onSelect={onSelect} />
+      <MapShapes paths={STATE_PATHS} found={found} complete={complete} fresh={fresh} nearby={nearby} available={available} onSelect={onSelect} />
 
       {roomForCallouts && (
         <g>
@@ -51,6 +51,7 @@ export function UsMap({ found, complete, nearby, available, onSelect }: UsMapPro
               className="callout"
               data-found={found.has(code)}
               data-complete={complete?.has(code) ?? false}
+              data-fresh={fresh?.has(code) ?? false}
               onClick={available.has(code) ? () => onSelect(code) : undefined}
               style={{ cursor: available.has(code) ? "pointer" : "default" }}
             >
