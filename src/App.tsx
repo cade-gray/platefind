@@ -36,18 +36,32 @@ function stackIsNearby(stack: Stack, nearbyCodes: Set<string>) {
 }
 
 /**
+ * On the Found tab a stack holds only the plates you've found. Its found,
+ * total and status still describe the whole stack, so its mark keeps reading
+ * "2 of 6 found". A stack with nothing found keeps all its plates; the filter
+ * drops it from the list, and this keeps an open one from going empty when
+ * its last plate is unmarked.
+ */
+function onlyFound(stack: Stack): Stack {
+  const plates = stack.plates.filter((plate) => plate.found);
+  return plates.length ? { ...stack, plates } : stack;
+}
+
+/**
  * Apply the Found/Missing/Nearby chip and the search box to the stacks.
  * Found means at least one plate in the stack is found; Missing means at least
  * one is still out there. A stack matches a search when any of its plates do.
  */
 function searchAndFilter(stacks: Stack[], filter: Filter, nearbyCodes: Set<string>, query: string) {
   const needle = query.trim().toLowerCase();
-  const inFilter = stacks.filter((stack) => {
-    if (filter === "found" && stack.status === "none") return false;
-    if (filter === "missing" && stack.status === "all") return false;
-    if (filter === "nearby" && !stackIsNearby(stack, nearbyCodes)) return false;
-    return true;
-  });
+  const inFilter = stacks
+    .filter((stack) => {
+      if (filter === "found" && stack.status === "none") return false;
+      if (filter === "missing" && stack.status === "all") return false;
+      if (filter === "nearby" && !stackIsNearby(stack, nearbyCodes)) return false;
+      return true;
+    })
+    .map((stack) => (filter === "found" ? onlyFound(stack) : stack));
   if (!needle) return inFilter;
   // Rank matches so state names win over slogans and descriptions; the sort
   // is stable, so stacks in the same tier keep their alphabetical order.
@@ -189,7 +203,8 @@ export default function App() {
     [stacks, filter, mapView, nearbyCodes, query, visible.length],
   );
 
-  const openStack = stacks.find((stack) => stack.key === openKey) ?? null;
+  const fullOpenStack = stacks.find((stack) => stack.key === openKey) ?? null;
+  const openStack = fullOpenStack && filter === "found" ? onlyFound(fullOpenStack) : fullOpenStack;
 
   // Only a fresh find gets the confirmation toast — unmarking one (whether by
   // tapping it again or hitting Undo) shouldn't pop up anything of its own.
