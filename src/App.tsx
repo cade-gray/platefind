@@ -256,12 +256,12 @@ export default function App() {
   /** The desktop's right-hand panel: the picked state's plates, kept in view. */
   const desktopPanel = (
     <aside
-      aria-label="Plates in the selected state"
+      aria-label="Plates in the selected region"
       className="glass sticky top-6 max-h-[calc(100vh-3rem)] w-[380px] shrink-0 overflow-y-auto rounded-3xl p-5"
     >
       {statePanel(() => setOpenKey(null)) ?? (
         <div className="flex flex-col items-center gap-2 px-3 py-16 text-center">
-          <h2 className="text-lg font-bold">Pick a state</h2>
+          <h2 className="text-lg font-bold">Pick a region</h2>
           <p className="text-sm text-ink-2">Tap one on the map or in the list, and its plates show up here.</p>
         </div>
       )}
@@ -270,14 +270,14 @@ export default function App() {
 
   const stats = activeTrip
     ? [
-        { value: board.places.found, label: board.places.found === 1 ? "state this trip" : "states this trip" },
+        { value: board.places.found, label: board.places.found === 1 ? "region this trip" : "regions this trip" },
         { value: board.found, label: board.found === 1 ? "plate this trip" : "plates this trip" },
         { value: board.fresh, label: "new to passport", trip: true },
       ]
     : [
-        { value: passport.places.found, label: "states in passport" },
+        { value: passport.places.found, label: "regions in passport" },
         { value: passport.found, label: "plates in passport" },
-        { value: passport.places.complete, label: "states complete" },
+        { value: passport.places.complete, label: "regions complete" },
       ];
 
   const play = (
@@ -323,7 +323,7 @@ export default function App() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onFocus={() => searchInputRef.current?.scrollIntoView({ block: "start" })}
-          placeholder="Spotted one? Type a state or slogan"
+          placeholder="Search a region or slogan"
           aria-label="Search plates"
           className="h-[54px] w-full scroll-mt-4 rounded-full border border-line-2 bg-surface-2 pl-12 pr-12 text-base outline-none transition-shadow placeholder:text-ink-3 focus:border-accent focus:ring-[3px] focus:ring-accent-soft"
         />
@@ -418,10 +418,10 @@ export default function App() {
           </div>
         )}
         <div className="flex min-w-0 grow gap-2">
-        <div className="grid w-[132px] shrink-0 grid-cols-2 gap-1 rounded-2xl border border-line bg-surface-2 p-1" role="group" aria-label="List states or plates">
+        <div className="grid w-[132px] shrink-0 grid-cols-2 gap-1 rounded-2xl border border-line bg-surface-2 p-1" role="group" aria-label="List regions or plates">
           {(
             [
-              { key: "states", label: "States" },
+              { key: "states", label: "Regions" },
               { key: "plates", label: "Plates" },
             ] as const
           ).map(({ key, label }) => (
@@ -466,17 +466,17 @@ export default function App() {
 
       <p className="-mt-1 text-[13px] text-ink-2">
         {query.trim()
-          ? `${visibleCount} ${unit === "states" ? (visibleCount === 1 ? "state" : "states") : visibleCount === 1 ? "plate" : "plates"} match “${query.trim()}”`
+          ? `${visibleCount} ${unit === "states" ? (visibleCount === 1 ? "region" : "regions") : visibleCount === 1 ? "plate" : "plates"} match “${query.trim()}”`
           : {
               states: {
                 all: "Every state, province and territory. Tap one to see its plates.",
-                missing: "States and territories with no plate found yet.",
-                found: "States and territories with at least one plate found.",
+                missing: "States, provinces and territories with no plate found yet.",
+                found: "States, provinces and territories with at least one plate found.",
               },
               plates: {
-                all: "Every plate, under its state.",
-                missing: "Plates still to find, under their state.",
-                found: "Plates you’ve found, under their state.",
+                all: "Every plate, under its region.",
+                missing: "Plates still to find, under their region.",
+                found: "Plates you’ve found, under their region.",
               },
             }[unit][filter]}
       </p>
@@ -617,7 +617,7 @@ export default function App() {
           <p className="mt-1 truncate font-display text-[17px] font-bold">{activeTrip ? activeTrip.name : "Start a trip"}</p>
           <p className="mt-0.5 text-[12.5px] text-ink-2">
             {activeTrip
-              ? `${board.places.found} states · ${board.found} plates · ${board.fresh} new`
+              ? `${board.places.found} regions · ${board.found} plates · ${board.fresh} new`
               : "Plates go straight into your passport"}
           </p>
         </button>
@@ -745,14 +745,14 @@ function MapSummary({ board, view, label, trip }: { board: Board; view: MapView;
   const heading = view === "all" ? label : `${label} · ${COUNTRY_LABEL[view]}`;
   return (
     <section className="rounded-3xl border border-line bg-surface p-4 sm:p-5">
-      <p className={`text-[12px] font-bold uppercase tracking-[0.06em] ${trip ? "text-trip" : "text-accent"}`}>{heading}</p>
+      <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-accent">{heading}</p>
       <p className="mt-1.5 flex items-baseline gap-2">
         <span className="font-display text-[34px] font-bold leading-none tabular-nums">{found}</span>
         <span className="text-[14px] text-ink-2">of {total} {noun.many}</span>
       </p>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-3">
         <div
-          className={`h-full rounded-full ${trip ? "bg-trip" : "bg-accent"}`}
+          className="h-full rounded-full bg-accent"
           style={{ width: `${total ? (found / total) * 100 : 0}%`, transition: "width .35s ease" }}
         />
       </div>
