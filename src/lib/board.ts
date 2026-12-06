@@ -20,8 +20,19 @@ export interface Board {
   places: { found: number; complete: number; total: number };
   /** Plates on this board that are firsts for the passport. */
   fresh: number;
-  countries: Record<"all" | "us" | "ca" | "mx", { found: number; total: number }>;
+  /** Plate, place and first counts for each country, plus all of them together. */
+  countries: Record<"all" | "us" | "ca" | "mx", CountryTally>;
 }
+
+export interface CountryTally {
+  found: number;
+  total: number;
+  /** Places in this country, counted the same way as Board.places. */
+  places: { found: number; complete: number; total: number };
+  fresh: number;
+}
+
+const emptyTally = (): CountryTally => ({ found: 0, total: 0, places: { found: 0, complete: 0, total: 0 }, fresh: 0 });
 
 export function buildBoard(plates: Plate[], logFor: (id: number) => PlateLog, mode: BoardMode): Board {
   const board = plates
@@ -47,19 +58,16 @@ export function buildBoard(plates: Plate[], logFor: (id: number) => PlateLog, mo
   const total = new Map<string, number>();
   const spotted = new Map<string, number>();
   const freshCodes = new Set<string>();
-  const countries = {
-    all: { found: 0, total: 0 },
-    us: { found: 0, total: 0 },
-    ca: { found: 0, total: 0 },
-    mx: { found: 0, total: 0 },
-  };
+  const countries = { all: emptyTally(), us: emptyTally(), ca: emptyTally(), mx: emptyTally() };
   let fresh = 0;
   for (const plate of board) {
+    const isFresh = mode === "trip" && plate.found && plate.log.newToPassport;
     for (const bucket of [countries.all, countries[countryOf(plate.code)]]) {
       bucket.total += 1;
       if (plate.found) bucket.found += 1;
+      if (isFresh) bucket.fresh += 1;
     }
-    if (mode === "trip" && plate.found && plate.log.newToPassport) {
+    if (isFresh) {
       fresh += 1;
       if (plate.code) freshCodes.add(plate.code);
     }
@@ -69,6 +77,13 @@ export function buildBoard(plates: Plate[], logFor: (id: number) => PlateLog, mo
   }
 
   const placeStacks = stacks.filter((stack) => !stack.misc);
+  for (const stack of placeStacks) {
+    for (const bucket of [countries.all, countries[stack.country]]) {
+      bucket.places.total += 1;
+      if (stack.status !== "none") bucket.places.found += 1;
+      if (stack.status === "all") bucket.places.complete += 1;
+    }
+  }
   return {
     plates: board,
     stacks,
@@ -77,12 +92,20 @@ export function buildBoard(plates: Plate[], logFor: (id: number) => PlateLog, mo
     completeCodes: new Set([...spotted].filter(([code, count]) => count === total.get(code)).map(([code]) => code)),
     freshCodes,
     found: countries.all.found,
-    places: {
-      found: placeStacks.filter((stack) => stack.status !== "none").length,
-      complete: placeStacks.filter((stack) => stack.status === "all").length,
-      total: placeStacks.length,
-    },
+    places: countries.all.places,
     fresh,
     countries,
   };
+}
+
+/** Which map the map tab shows: one country, or all of North America. */
+export type MapView = "all" | "us" | "ca" | "mx";
+
+/** The map a view actually draws: a country with no plates falls back like the map does. */
+export function shownMapView(view: MapView, countries: Board["countries"]): MapView {
+  const multi = countries.ca.total > 0 || countries.mx.total > 0;
+  if (view === "mx" && countries.mx.total > 0) return "mx";
+  if (view === "all" && multi) return "all";
+  if (view === "ca" && countries.ca.total > 0) return "ca";
+  return "us";
 }

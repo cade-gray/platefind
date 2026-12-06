@@ -18,7 +18,7 @@ import { StateList } from "./components/StateList";
 import { StatePlates } from "./components/StatePlates";
 import { TripsView } from "./components/TripsView";
 import { countryOf } from "./data/states";
-import { buildBoard, type Board } from "./lib/board";
+import { buildBoard, shownMapView, type Board } from "./lib/board";
 import { savedAtLabel } from "./lib/savedAt";
 import { searchRank } from "./lib/searchRank";
 import { plateTitle, type PlateStack as Stack } from "./lib/stacks";
@@ -562,7 +562,12 @@ export default function App() {
         />
       </section>
 
-      <MapSummary board={mapBoard} label={mapBoard === board && activeTrip ? `${activeTrip.name} · Day ${tripDay(activeTrip)}` : "Passport"} trip={mapBoard === board && Boolean(activeTrip)} />
+      <MapSummary
+        board={mapBoard}
+        view={shownMapView(mapView, mapBoard.countries)}
+        label={mapBoard === board && activeTrip ? `${activeTrip.name} · Day ${tripDay(activeTrip)}` : "Passport"}
+        trip={mapBoard === board && Boolean(activeTrip)}
+      />
     </div>
   );
 
@@ -724,14 +729,26 @@ export default function App() {
   );
 }
 
-function MapSummary({ board, label, trip }: { board: Board; label: string; trip: boolean }) {
-  const { found, total } = board.places;
+/** What the summary calls a country's places, and its complete ones. */
+const PLACE_NOUN: Record<MapView, { many: string; one: string }> = {
+  all: { many: "states & provinces", one: "state" },
+  us: { many: "states", one: "state" },
+  ca: { many: "provinces & territories", one: "province" },
+  mx: { many: "states", one: "state" },
+};
+
+/** The progress card under the map, for whichever country the map is showing. */
+function MapSummary({ board, view, label, trip }: { board: Board; view: MapView; label: string; trip: boolean }) {
+  const tally = board.countries[view];
+  const { found, total } = tally.places;
+  const noun = PLACE_NOUN[view];
+  const heading = view === "all" ? label : `${label} · ${COUNTRY_LABEL[view]}`;
   return (
     <section className="rounded-3xl border border-line bg-surface p-4 sm:p-5">
-      <p className={`text-[12px] font-bold uppercase tracking-[0.06em] ${trip ? "text-trip" : "text-accent"}`}>{label}</p>
+      <p className={`text-[12px] font-bold uppercase tracking-[0.06em] ${trip ? "text-trip" : "text-accent"}`}>{heading}</p>
       <p className="mt-1.5 flex items-baseline gap-2">
         <span className="font-display text-[34px] font-bold leading-none tabular-nums">{found}</span>
-        <span className="text-[14px] text-ink-2">of {total} states &amp; provinces</span>
+        <span className="text-[14px] text-ink-2">of {total} {noun.many}</span>
       </p>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-3">
         <div
@@ -740,8 +757,10 @@ function MapSummary({ board, label, trip }: { board: Board; label: string; trip:
         />
       </div>
       <p className="mt-3 text-[13px] text-ink-2">
-        {board.found} {board.found === 1 ? "plate" : "plates"}
-        {trip ? ` this trip · ${board.fresh} new to your passport` : ` in your passport · ${board.places.complete} states complete`}
+        {tally.found} {tally.found === 1 ? "plate" : "plates"}
+        {trip
+          ? ` this trip · ${tally.fresh} new to your passport`
+          : ` in your passport · ${tally.places.complete} ${noun.one}${tally.places.complete === 1 ? "" : "s"} complete`}
       </p>
     </section>
   );

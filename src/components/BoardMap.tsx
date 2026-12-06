@@ -2,9 +2,9 @@ import { CanadaMap } from "./CanadaMap";
 import { MexicoMap } from "./MexicoMap";
 import { NorthAmericaMap } from "./NorthAmericaMap";
 import { UsMap } from "./UsMap";
-import type { Board } from "../lib/board";
+import { shownMapView, type Board, type MapView } from "../lib/board";
 
-export type MapView = "all" | "us" | "ca" | "mx";
+export type { MapView };
 
 const MAP_VIEW_LABEL: Record<MapView, string> = { all: "All", us: "USA", ca: "Canada", mx: "Mexico" };
 
@@ -23,6 +23,7 @@ interface BoardMapProps {
 export function BoardMap({ board, view, onView, nearbyCodes, onSelect, trip, loading }: BoardMapProps) {
   const { countries } = board;
   const multi = countries.ca.total > 0 || countries.mx.total > 0;
+  const shown = shownMapView(view, countries);
   const available = new Set(board.stackByCode.keys());
   const props = {
     found: board.foundCodes,
@@ -72,14 +73,14 @@ export function BoardMap({ board, view, onView, nearbyCodes, onSelect, trip, loa
         // map fits inside it instead, and the legend and cards below stay put.
         <div
           role="tabpanel"
-          aria-label={{ all: "North America", us: "USA", ca: "Canada", mx: "Mexico" }[view]}
+          aria-label={{ all: "North America", us: "USA", ca: "Canada", mx: "Mexico" }[shown]}
           className="h-[300px] sm:h-[420px] lg:h-[480px] [&>svg]:mx-auto [&>svg]:h-full! [&>svg]:max-h-none! [&>svg]:w-full!"
         >
-          {view === "mx" && countries.mx.total > 0 ? (
+          {shown === "mx" ? (
             <MexicoMap {...props} />
-          ) : view === "all" && multi ? (
+          ) : shown === "all" ? (
             <NorthAmericaMap {...props} />
-          ) : view === "ca" && countries.ca.total > 0 ? (
+          ) : shown === "ca" ? (
             <CanadaMap {...props} />
           ) : (
             <UsMap {...props} />
