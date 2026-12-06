@@ -89,12 +89,11 @@ export function BoardMap({ board, view, onView, nearbyCodes, onSelect, trip, loa
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] font-semibold text-ink-2">
-        <Swatch className="bg-accent" label={trip ? "This trip" : "All plates"} />
-        {trip ? (
-          <Swatch className="bg-trip-fill" label="New to your passport" />
-        ) : (
-          <Swatch className="hatch-partial" label="Some plates" />
-        )}
+        {/* Trip boards stripe and fill places the same way as the passport, so
+            both keys list every kind; a trip adds its passport firsts. */}
+        <Swatch className="bg-accent" label="All plates" />
+        <Swatch className="hatch-partial" label="Some plates" />
+        {trip && <Swatch className="bg-trip-fill" label="New to your passport" />}
         <Swatch className="border border-tile-line bg-tile" label="Not yet" />
       </div>
     </div>
