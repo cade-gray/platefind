@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { RefreshIcon, StarIcon } from "./Icons";
 import type { Board } from "../lib/board";
 import type { Sighting } from "../hooks/useTrips";
@@ -10,13 +11,15 @@ interface PassportViewProps {
   firsts: Array<{ plate: Plate; sighting: Sighting }>;
   describeSighting: (sighting: Sighting) => string;
   onReset: () => void;
+  /** The sign-in and sync card. */
+  sync: ReactNode;
 }
 
 const RADIUS = 46;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /** The plate passport: every plate ever found, whichever trip it came from. */
-export function PassportView({ board, tripCount, firsts, describeSighting, onReset }: PassportViewProps) {
+export function PassportView({ board, tripCount, firsts, describeSighting, onReset, sync }: PassportViewProps) {
   const total = board.plates.length;
   const fraction = total ? board.found / total : 0;
   const { countries } = board;
@@ -72,6 +75,8 @@ export function PassportView({ board, tripCount, firsts, describeSighting, onRes
           </div>
         </dl>
       </section>
+
+      {sync}
 
       {breakdown.length > 1 && (
         <dl className="flex flex-col gap-3 rounded-3xl border border-line bg-surface px-5 py-4" aria-label="Passport by country">

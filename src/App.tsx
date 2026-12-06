@@ -16,6 +16,7 @@ import { Sheet } from "./components/Sheet";
 import { StateFoundToast } from "./components/StateFoundToast";
 import { StateList } from "./components/StateList";
 import { StatePlates } from "./components/StatePlates";
+import { SyncCard } from "./components/SyncCard";
 import { TripsView } from "./components/TripsView";
 import { countryOf } from "./data/states";
 import { buildBoard, shownMapView, type Board } from "./lib/board";
@@ -27,6 +28,7 @@ import { useMediaQuery } from "./hooks/useMediaQuery";
 import { useNearby } from "./hooks/useNearby";
 import { usePlates } from "./hooks/usePlates";
 import { useTheme } from "./hooks/useTheme";
+import { useSync } from "./hooks/useSync";
 import { useTrips, type Sighting } from "./hooks/useTrips";
 import type { BoardPlate, Plate } from "./types";
 
@@ -83,6 +85,8 @@ export default function App() {
   const { theme, toggle: toggleTheme } = useTheme();
   const { plates, savedAt, status, refresh } = usePlates();
   const trips = useTrips();
+  const syncState = useMemo(() => ({ trips: trips.trips, sightings: trips.sightings }), [trips.trips, trips.sightings]);
+  const sync = useSync(syncState, trips.replace);
   const { activeTrip, sightings, firstSeen, logFor } = trips;
   const nearby = useNearby();
 
@@ -591,6 +595,17 @@ export default function App() {
       firsts={firsts}
       describeSighting={describeSighting}
       onReset={() => setShowReset(true)}
+      sync={
+        <SyncCard
+          account={sync.account}
+          status={sync.status}
+          error={sync.error}
+          syncedAt={sync.syncedAt}
+          onSignIn={sync.signIn}
+          onSignOut={sync.signOut}
+          onSyncNow={sync.syncNow}
+        />
+      }
     />
   );
 
@@ -679,7 +694,10 @@ export default function App() {
           </div>
 
           <footer className="mt-10 flex flex-col gap-1.5 border-t border-line pt-5 text-[13px] text-ink-3 sm:flex-row sm:items-center sm:justify-between">
-            <span>Plate list cached on this device {savedAtLabel(savedAt)} · your passport never leaves this device</span>
+            <span>
+              Plate list cached on this device {savedAtLabel(savedAt)} ·{" "}
+              {sync.account ? "your passport syncs to your account" : "your passport never leaves this device"}
+            </span>
             <span>
               A road game by{" "}
               <a href="https://cadegray.dev" className="font-semibold text-accent hover:text-ink hover:underline">

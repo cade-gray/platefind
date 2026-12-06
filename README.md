@@ -32,8 +32,18 @@ npm run lint
   already there. `public/sw.js` caches the app shell and the webfonts so the app
   can also be *opened* with no signal. `src/hooks/usePlates.ts` reports which of
   six connection states you are in, and the header says so.
-- **Progress** is a set of plate ids under the `checkedPlates` key — the same
-  key the first version of the app used, so nobody loses a trip.
+- **Progress** is trips and sightings under `platefind:trips` and
+  `platefind:sightings` (the old `checkedPlates` list is migrated on first
+  load). The device is always the working copy.
+- **Sync** is optional. Signing in goes through
+  [login.cadegray.dev](https://github.com/cade-gray/login-site) with a PKCE code
+  (`src/lib/account.ts`), since platefind.app can't share that site's cookie.
+  `src/hooks/useSync.ts` records each change as it happens, then pushes it to
+  platefind-api's `POST /sync` and folds in changes from other devices
+  (`src/lib/syncJournal.ts`, last write wins per record). The first sign-in on
+  a device merges what is already there into the account; signing out keeps
+  the plates on the device. Endpoints come from `VITE_LOGIN_URL`,
+  `VITE_AUTH_API_URL` and `VITE_API_URL`, defaulting to production.
 - **Nearby** (`src/hooks/useNearby.ts`) watches the device's location, works out
   which state or province you are in by point-in-polygon against coarse
   outlines, and lists it plus everything it borders, across both of the US's
