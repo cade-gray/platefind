@@ -54,6 +54,9 @@
 
   /* a place with some of its plates found: halfway from an empty tile to found */
   --color-partial: color-mix(in oklab, var(--color-accent) 50%, var(--color-tile));
+  /* darker diagonal stripes over that green, so "some plates" never relies on
+     telling two greens apart (color-blind and low-vision players) */
+  --color-partial-hatch: color-mix(in oklab, var(--color-partial) 62%, black);
 
 
   --shadow-card: 0 1px 2px rgba(15, 26, 21, 0.05), 0 10px 26px -16px rgba(15, 26, 21, 0.3);
@@ -202,7 +205,7 @@
     stroke-width: 2;
   }
   /* some of a state's plates found: a lighter green; every plate: full green */
-  .state-shape[data-found="true"] { fill: var(--color-partial); }
+  .state-shape[data-found="true"] { fill: url(#partial-hatch) var(--color-partial); }
   .state-shape[data-complete="true"] { fill: var(--color-accent); }
   .state-shape[data-found="true"]:hover { opacity: 0.78; }
   /* a state whose plate on this trip is a first for your passport */
@@ -223,9 +226,21 @@
   .callout:focus-visible { outline: none; }
   .callout:focus-visible .callout-box { stroke: var(--color-accent); stroke-width: 3; }
   .callout:hover .callout-box { fill: var(--color-tile-hover); stroke: var(--color-ink-3); }
-  .callout[data-found="true"] .callout-box { fill: var(--color-partial); stroke: var(--color-partial); }
+  .callout[data-found="true"] .callout-box { fill: url(#partial-hatch) var(--color-partial); stroke: var(--color-partial); }
   .callout[data-complete="true"] .callout-box { fill: var(--color-accent); stroke: var(--color-accent); }
   .callout[data-fresh="true"] .callout-box { fill: var(--color-trip-fill); stroke: var(--color-trip-fill); }
+  /* the stripes inside the map's <pattern id="partial-hatch"> */
+  .hatch-bg { fill: var(--color-partial); }
+  .hatch-line { stroke: var(--color-partial-hatch); stroke-width: 5; }
+  /* the same stripes for HTML, such as the legend swatch */
+  .hatch-partial {
+    background-color: var(--color-partial);
+    background-image: repeating-linear-gradient(
+      45deg,
+      var(--color-partial-hatch) 0 1.5px,
+      transparent 1.5px 4px
+    );
+  }
   .callout-label {
     font-family: var(--font-display);
     font-size: 12.5px;
