@@ -179,6 +179,12 @@ export function useTrips() {
     setSightings((current) => current.filter((s) => s.tripId !== id));
   }, []);
 
+  /** Swaps in trips and sightings merged from another device (cloud sync). */
+  const replace = useCallback((next: { trips: Trip[]; sightings: Sighting[] }) => {
+    setTrips(next.trips);
+    setSightings(next.sightings);
+  }, []);
+
   /** Wipes every trip and the whole passport. */
   const resetAll = useCallback(() => {
     setTrips([]);
@@ -203,6 +209,7 @@ export function useTrips() {
     renameTrip,
     deleteTrip,
     resetAll,
+    replace,
   };
 }
 
