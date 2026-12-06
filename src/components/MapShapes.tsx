@@ -25,6 +25,15 @@ export interface MapShapesProps {
 export function MapShapes({ paths, found, complete, fresh, nearby, available, onSelect }: MapShapesProps) {
   return (
     <g>
+      {/* Partly found places get diagonal stripes over their green, so they read
+          apart from fully found ones without relying on color. Only one map is
+          on screen at a time, so a fixed id is safe; callouts reuse it too. */}
+      <defs>
+        <pattern id="partial-hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect className="hatch-bg" width="14" height="14" />
+          <line className="hatch-line" x1="0" y1="0" x2="0" y2="14" />
+        </pattern>
+      </defs>
       {Object.keys(paths).map((code) => (
         <path
           key={code}

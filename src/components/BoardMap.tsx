@@ -92,7 +92,7 @@ export function BoardMap({ board, view, onView, nearbyCodes, onSelect, trip, loa
         {trip ? (
           <Swatch className="bg-trip-fill" label="New to your passport" />
         ) : (
-          <Swatch className="bg-partial" label="Some plates" />
+          <Swatch className="hatch-partial" label="Some plates" />
         )}
         <Swatch className="border border-tile-line bg-tile" label="Not yet" />
       </div>
