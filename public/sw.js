@@ -1,7 +1,7 @@
 /*
  * Offline shell for PlateFind.
  *
- * The plate list itself is cached by the app in localStorage; this only exists
+ * The plate list itself is cached by the app in IndexedDB; this only exists
  * so that the app can be *opened* with no signal at all. Deliberately small and
  * dependency-free: a runtime cache filled as you browse, rather than a
  * precache manifest that has to be regenerated on every build.

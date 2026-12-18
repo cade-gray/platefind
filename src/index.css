@@ -260,6 +260,11 @@
   to { transform: translateY(0); }
 }
 
+@keyframes plate-load {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
 @keyframes toast-timer {
   from { width: 100%; }
   to { width: 0%; }

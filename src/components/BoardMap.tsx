@@ -3,6 +3,7 @@ import { MexicoMap } from "./MexicoMap";
 import { NorthAmericaMap } from "./NorthAmericaMap";
 import { UsMap } from "./UsMap";
 import { shownMapView, type Board, type MapView } from "../lib/board";
+import type { PlateProgress } from "../hooks/usePlates";
 
 export type { MapView };
 
@@ -17,10 +18,48 @@ interface BoardMapProps {
   /** Trip boards colour a passport first in amber. */
   trip: boolean;
   loading: boolean;
+  /** A first load in flight: how many plates are in so far. */
+  progress: PlateProgress | null;
+}
+
+/** A thin bar over the map while the plate list streams in on a first load. */
+function PlateLoadBar({ progress }: { progress: PlateProgress | null }) {
+  const loaded = progress?.loaded ?? 0;
+  const total = progress?.total ?? null;
+  const share = total ? Math.min(1, loaded / total) : null;
+  const label =
+    loaded === 0
+      ? "Loading the plate list…"
+      : total
+        ? `Loading plates · ${loaded.toLocaleString()} of ${total.toLocaleString()}`
+        : `Loading plates · ${loaded.toLocaleString()} so far`;
+
+  return (
+    <div className="mb-3" role="status" aria-live="polite">
+      <div className="mb-1.5 text-[12.5px] font-semibold tabular-nums text-ink-2">{label}</div>
+      <div
+        className="h-1.5 overflow-hidden rounded-full bg-surface-2"
+        role="progressbar"
+        aria-label="Plates loaded"
+        aria-valuemin={0}
+        aria-valuemax={total ?? undefined}
+        aria-valuenow={total ? loaded : undefined}
+      >
+        {share === null ? (
+          <div className="h-full w-1/3 rounded-full bg-accent animate-[plate-load_1.2s_ease-in-out_infinite]" />
+        ) : (
+          <div
+            className="h-full rounded-full bg-accent transition-[width] duration-200"
+            style={{ width: `${Math.max(2, share * 100)}%` }}
+          />
+        )}
+      </div>
+    </div>
+  );
 }
 
 /** Country tabs, the map, and its legend. Tapping a place opens its plates. */
-export function BoardMap({ board, view, onView, nearbyCodes, onSelect, trip, loading }: BoardMapProps) {
+export function BoardMap({ board, view, onView, nearbyCodes, onSelect, trip, loading, progress }: BoardMapProps) {
   const { countries } = board;
   const multi = countries.ca.total > 0 || countries.mx.total > 0;
   const shown = shownMapView(view, countries);
@@ -64,29 +103,32 @@ export function BoardMap({ board, view, onView, nearbyCodes, onSelect, trip, loa
         </div>
       )}
 
-      {board.plates.length === 0 ? (
-        <div className="flex h-64 items-center justify-center text-sm text-ink-3">
-          {loading ? "Loading the plate list…" : "No plate list available yet."}
-        </div>
+      {loading ? (
+        <PlateLoadBar progress={progress} />
       ) : (
-        // A fixed-height frame: each country's map is a different shape, so the
-        // map fits inside it instead, and the legend and cards below stay put.
-        <div
-          role="tabpanel"
-          aria-label={{ all: "North America", us: "USA", ca: "Canada", mx: "Mexico" }[shown]}
-          className="h-[300px] sm:h-[420px] lg:h-[480px] [&>svg]:mx-auto [&>svg]:h-full! [&>svg]:max-h-none! [&>svg]:w-full!"
-        >
-          {shown === "mx" ? (
-            <MexicoMap {...props} />
-          ) : shown === "all" ? (
-            <NorthAmericaMap {...props} />
-          ) : shown === "ca" ? (
-            <CanadaMap {...props} />
-          ) : (
-            <UsMap {...props} />
-          )}
-        </div>
+        board.plates.length === 0 && (
+          <p className="mb-3 text-[12.5px] font-semibold text-ink-3">No plate list available yet.</p>
+        )
       )}
+
+      {/* The map draws straight away, and each place lights up once its plates
+          arrive. A fixed-height frame: each country's map is a different shape,
+          so the map fits inside it, and the legend and cards below stay put. */}
+      <div
+        role="tabpanel"
+        aria-label={{ all: "North America", us: "USA", ca: "Canada", mx: "Mexico" }[shown]}
+        className="h-[300px] sm:h-[420px] lg:h-[480px] [&>svg]:mx-auto [&>svg]:h-full! [&>svg]:max-h-none! [&>svg]:w-full!"
+      >
+        {shown === "mx" ? (
+          <MexicoMap {...props} />
+        ) : shown === "all" ? (
+          <NorthAmericaMap {...props} />
+        ) : shown === "ca" ? (
+          <CanadaMap {...props} />
+        ) : (
+          <UsMap {...props} />
+        )}
+      </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] font-semibold text-ink-2">
         {/* Trip boards stripe and fill places the same way as the passport, so

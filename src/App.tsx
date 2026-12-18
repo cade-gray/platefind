@@ -83,7 +83,7 @@ function search(stacks: Stack[], query: string): PlateGroup[] {
 
 export default function App() {
   const { theme, toggle: toggleTheme } = useTheme();
-  const { plates, savedAt, status, refresh } = usePlates();
+  const { plates, savedAt, status, progress, refresh } = usePlates();
   const trips = useTrips();
   const syncState = useMemo(() => ({ trips: trips.trips, sightings: trips.sightings }), [trips.trips, trips.sightings]);
   const sync = useSync(syncState, trips.replace);
@@ -392,6 +392,7 @@ export default function App() {
             onSelect={showStackByCode}
             trip={Boolean(activeTrip)}
             loading={status === "loading"}
+            progress={progress}
           />
         </section>
       )}
@@ -563,6 +564,7 @@ export default function App() {
           onSelect={showStackByCode}
           trip={mapBoard === board && Boolean(activeTrip)}
           loading={status === "loading"}
+          progress={progress}
         />
       </section>
 
