@@ -26,8 +26,10 @@ npm run lint
   those variables under `[data-theme="dark"]`. The system setting is followed
   until someone flicks the headlight switch, and `index.html` sets the attribute
   before first paint so a dark reload never flashes white.
-- **Offline.** The plate list is cached in `localStorage` and rendered
-  immediately on load, before and without any network; a background refresh
+- **Offline.** The plate list is cached in IndexedDB (it is too big for
+  `localStorage`) and rendered as soon as it is read, before and without any
+  network. On a first load with nothing cached, plates appear on the map as they
+  stream in, under a progress bar. A background refresh
   replaces it when the API answers, and a failed refresh never clears what is
   already there. `public/sw.js` caches the app shell and the webfonts so the app
   can also be *opened* with no signal. `src/hooks/usePlates.ts` reports which of
