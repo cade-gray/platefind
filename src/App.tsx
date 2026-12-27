@@ -14,6 +14,7 @@ import { LoadRing, PlateLoading } from "./components/PlateLoading";
 import { PlateMark } from "./components/PlateMark";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { Sheet } from "./components/Sheet";
+import { SignInReminder } from "./components/SignInReminder";
 import { StateFoundToast } from "./components/StateFoundToast";
 import { StateList } from "./components/StateList";
 import { StatePlates } from "./components/StatePlates";
@@ -29,12 +30,16 @@ import { shortDate, summarize, timeAgo, tripDay } from "./lib/trips";
 import { useMediaQuery } from "./hooks/useMediaQuery";
 import { useNearby } from "./hooks/useNearby";
 import { usePlates } from "./hooks/usePlates";
+import { useSnooze } from "./hooks/useSnooze";
 import { useTheme } from "./hooks/useTheme";
 import { useSync } from "./hooks/useSync";
 import { useTrips, type Sighting } from "./hooks/useTrips";
 import type { Plate } from "./types";
 
 type Filter = "all" | "missing" | "found";
+
+/** How long "Not now" keeps the sign-in reminder away. */
+const REMINDER_SNOOZE = 14 * 24 * 60 * 60 * 1000;
 
 const COUNTRY_LABEL: Record<MapView, string> = { all: "All", us: "USA", ca: "Canada", mx: "Mexico" };
 
@@ -73,6 +78,7 @@ export default function App() {
   const sync = useSync(syncState, trips.replace, clearPlayer);
   const { activeTrip, sightings, firstSeen, logFor } = trips;
   const nearby = useNearby();
+  const reminder = useSnooze("platefind:signInReminder", REMINDER_SNOOZE);
 
   const [tab, setTab] = useState<Tab>("play");
   const [mapPassport, setMapPassport] = useState(false);
@@ -262,6 +268,15 @@ export default function App() {
         { value: passport.places.complete, label: "regions complete" },
       ];
 
+  // Only once there are plates to lose, and not without signal, when the login
+  // page can't open. In the page rather than the sidebar, which has no room to
+  // spare on a short laptop screen.
+  const remind =
+    !sync.account && !sync.returning && !reminder.snoozed && passport.found > 0 && status !== "offline" && status !== "stale";
+  const signInReminder = remind && (
+    <SignInReminder error={sync.error} onSignIn={sync.signIn} onDismiss={reminder.snooze} />
+  );
+
   const searching = query.trim() !== "";
   const platesHeading = `${onPlates.length} ${onPlates.length === 1 ? "region has" : "regions have"} “${query.trim()}” on a plate`;
   const list = (regions: RegionMatch[]) => (
@@ -355,6 +370,8 @@ export default function App() {
           </button>
         </div>
       )}
+
+      {!query && signInReminder}
 
       {/* On a phone the map, which carries this itself, is on another tab. */}
       {!wide && status === "loading" && (
@@ -656,7 +673,12 @@ export default function App() {
               {tab === "play" && play}
               {tab === "map" && map}
               {tab === "trips" && <div className="mx-auto max-w-[640px]">{tripsView}</div>}
-              {tab === "passport" && <div className="mx-auto max-w-[640px]">{passportView}</div>}
+              {tab === "passport" && (
+                <div className="mx-auto flex max-w-[640px] flex-col gap-4">
+                  {signInReminder}
+                  {passportView}
+                </div>
+              )}
             </div>
             {wide && withPanel && desktopPanel}
           </div>
