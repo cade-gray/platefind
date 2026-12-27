@@ -244,7 +244,7 @@ export default function App() {
       {statePanel(() => setOpenKey(null)) ?? (
         <div className="flex flex-col items-center gap-2 px-3 py-16 text-center">
           <h2 className="text-lg font-bold">Pick a region</h2>
-          <p className="text-sm text-ink-2">Tap one on the map or in the list, and its plates show up here.</p>
+          <p className="text-sm text-ink-2">Tap one on the map or in the list to view their plates here.</p>
         </div>
       )}
     </aside>
@@ -428,17 +428,17 @@ export default function App() {
         </div>
       </div>
 
-      <p className="-mt-1 text-[13px] text-ink-2">
-        {searching
-          ? named.length > 0
-            ? `${named.length} ${named.length === 1 ? "region matches" : "regions match"} “${query.trim()}”`
-            : onPlates.length > 0 && platesHeading
-          : {
-              all: "Every state, province and territory. Tap one to see its plates.",
-              missing: "States, provinces and territories with no plate found yet.",
-              found: "States, provinces and territories with at least one plate found.",
-            }[filter]}
-      </p>
+      {(searching || filter !== "all") && (
+        <p className="-mt-1 text-[13px] text-ink-2">
+          {searching
+            ? named.length > 0
+              ? `${named.length} ${named.length === 1 ? "region matches" : "regions match"} “${query.trim()}”`
+              : onPlates.length > 0 && platesHeading
+            : filter === "missing"
+              ? "States, provinces and territories with no plate found yet."
+              : "States, provinces and territories with at least one plate found."}
+        </p>
+      )}
 
       {visible.length > 0 ? (
         <>
@@ -570,7 +570,7 @@ export default function App() {
           <p className="mt-0.5 text-[12.5px] text-ink-2">
             {activeTrip
               ? `${board.places.found} regions · ${board.found} plates · ${board.fresh} new`
-              : "Plates go straight into your passport"}
+              : "Plates you find on your trip will be logged into your passport"}
           </p>
         </button>
         <ConnectionChip status={status} savedAt={savedAt} progress={progress} onRetry={refresh} />
