@@ -1,5 +1,7 @@
 import { CheckIcon, PlusIcon, StarIcon } from "./Icons";
+import { MatchText } from "./MatchText";
 import { PlateFace } from "./PlateFace";
+import type { PlateHit } from "../lib/search";
 import { plateMeta, plateTitle, type PlateStack } from "../lib/stacks";
 import type { Sighting } from "../hooks/useTrips";
 import type { BoardPlate } from "../types";
@@ -13,15 +15,15 @@ interface PlateRowProps {
   describeSighting: (sighting: Sighting) => string;
   onToggle: (id: number) => void;
   onShowDetail: (plate: BoardPlate) => void;
-  /** Name the state above the plate's title, for lists that mix states. */
-  showState?: boolean;
+  /** Why a search found this plate, when it did. */
+  hit?: PlateHit;
 }
 
 /**
  * One plate with the button that logs it. On a trip, a plate stamped on an
  * earlier trip says where, and the button still counts it for this one.
  */
-export function PlateRow({ stack, plate, onTrip, describeSighting, onToggle, onShowDetail, showState = false }: PlateRowProps) {
+export function PlateRow({ stack, plate, onTrip, describeSighting, onToggle, onShowDetail, hit }: PlateRowProps) {
   const title = plateTitle(stack, plate);
   const { here, inPassport, newToPassport, firstElsewhere } = plate.log;
   // With no trip running the board is the passport: a plate stamped on a
@@ -60,10 +62,14 @@ export function PlateRow({ stack, plate, onTrip, describeSighting, onToggle, onS
         <PlateFace plate={plate} className="rounded-md" />
       </button>
       <div className="min-w-0 grow">
-        {showState && !stack.misc && (
-          <p className="text-[11.5px] font-bold uppercase tracking-[0.05em] text-ink-3 [overflow-wrap:anywhere]">{stack.name}</p>
+        <p className="text-[14.5px] font-bold leading-snug [overflow-wrap:anywhere]">
+          {hit?.text === title ? <MatchText hit={hit} /> : title}
+        </p>
+        {hit && hit.text !== title && (
+          <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]">
+            <MatchText hit={hit} />
+          </p>
         )}
-        <p className="text-[14.5px] font-bold leading-snug [overflow-wrap:anywhere]">{title}</p>
         <p className={`mt-0.5 flex items-center gap-1 text-[12px] font-semibold ${tone}`}>
           {here && newToPassport && <StarIcon size={12} className="shrink-0" />}
           <span className="[overflow-wrap:anywhere]">{note}</span>

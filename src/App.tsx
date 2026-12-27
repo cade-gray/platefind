@@ -8,7 +8,6 @@ import { HowToPlay } from "./components/HowToPlay";
 import { ChevronDownIcon, CloseIcon, InfoIcon, RoadIcon, SearchIcon, StarIcon } from "./components/Icons";
 import { NearbyStrip } from "./components/NearbyStrip";
 import { PassportView } from "./components/PassportView";
-import { PlateGroups, type PlateGroup } from "./components/PlateGroups";
 import { PlateDetail } from "./components/PlateDetail";
 import { PlateFace } from "./components/PlateFace";
 import { LoadRing, PlateLoading } from "./components/PlateLoading";
@@ -23,7 +22,7 @@ import { countryOf } from "./data/states";
 import { buildBoard, shownMapView, type Board } from "./lib/board";
 import { loadedPercent } from "./lib/plateProgress";
 import { savedAtLabel } from "./lib/savedAt";
-import { searchRank } from "./lib/searchRank";
+import { searchRegions, type RegionMatch } from "./lib/search";
 import { plateTitle, type PlateStack as Stack } from "./lib/stacks";
 import { shortDate, summarize, timeAgo, tripDay } from "./lib/trips";
 import { useMediaQuery } from "./hooks/useMediaQuery";
@@ -32,17 +31,14 @@ import { usePlates } from "./hooks/usePlates";
 import { useTheme } from "./hooks/useTheme";
 import { useSync } from "./hooks/useSync";
 import { useTrips, type Sighting } from "./hooks/useTrips";
-import type { BoardPlate, Plate } from "./types";
+import type { Plate } from "./types";
 
 type Filter = "all" | "missing" | "found";
-/** What Play lists: whole states (and territories), or plates one by one. */
-type Unit = "states" | "plates";
 
 const COUNTRY_LABEL: Record<MapView, string> = { all: "All", us: "USA", ca: "Canada", mx: "Mexico" };
 
 /**
  * A state is missing until any of its plates is found, and found from then on.
- * Its plates are counted one by one in the Plates view instead.
  */
 function stateInFilter(stack: Stack, filter: Filter) {
   if (filter === "missing") return stack.status === "none";
@@ -50,37 +46,15 @@ function stateInFilter(stack: Stack, filter: Filter) {
   return true;
 }
 
-function plateInFilter(plate: BoardPlate, filter: Filter) {
-  if (filter === "missing") return !plate.found;
-  if (filter === "found") return plate.found;
-  return true;
-}
-
 /**
- * The stacks the search box matches, best first: state names win over
- * slogans and descriptions. Each match keeps the plates that matched, or all
- * of them when the state's own name did.
+ * A region the search found by its plates is filtered by those plates: under
+ * Missing, "bluebonnet" still finds Texas when only its standard is logged.
  */
-function search(stacks: Stack[], query: string): PlateGroup[] {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return stacks.map((stack) => ({ stack, plates: stack.plates }));
-  return stacks
-    .map((stack) => {
-      const name = stack.name.toLowerCase();
-      const nameRank = name.startsWith(needle) ? 1 : name.includes(needle) ? 3 : null;
-      const matched = stack.plates
-        .map((plate) => ({ plate, rank: searchRank(plate, needle) }))
-        .filter((entry): entry is { plate: BoardPlate; rank: number } => entry.rank !== null);
-      const ranks = [...matched.map((entry) => entry.rank), ...(nameRank === null ? [] : [nameRank])];
-      return {
-        stack,
-        plates: nameRank === null ? matched.map((entry) => entry.plate) : stack.plates,
-        rank: ranks.length ? Math.min(...ranks) : null,
-      };
-    })
-    .filter((entry) => entry.rank !== null)
-    .sort((a, b) => (a.rank as number) - (b.rank as number))
-    .map(({ stack, plates }) => ({ stack, plates }));
+function matchInFilter(match: RegionMatch, filter: Filter): RegionMatch | null {
+  if (!match.hits.length) return stateInFilter(match.stack, filter) ? match : null;
+  if (filter === "all") return match;
+  const hits = match.hits.filter((hit) => hit.plate.found === (filter === "found"));
+  return hits.length ? { ...match, hits } : null;
 }
 
 export default function App() {
@@ -96,7 +70,6 @@ export default function App() {
   const [mapPassport, setMapPassport] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const [unit, setUnit] = useState<Unit>("states");
   const [country, setCountry] = useState<MapView>("all");
   const [mapView, setMapView] = useState<MapView>("us");
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -149,41 +122,29 @@ export default function App() {
     () => (country === "all" ? board.stacks : board.stacks.filter((stack) => stack.country === country)),
     [board.stacks, country],
   );
-  const matched = useMemo(() => search(scoped, query), [scoped, query]);
-  const visibleStates = useMemo(
-    () => matched.map(({ stack }) => stack).filter((stack) => stateInFilter(stack, filter)),
+  const matched = useMemo(() => searchRegions(scoped, query), [scoped, query]);
+  const visible = useMemo(
+    () => matched.map((match) => matchInFilter(match, filter)).filter((match) => match !== null),
     [matched, filter],
   );
-  const visibleGroups = useMemo(
-    () =>
-      matched
-        .map(({ stack, plates }) => ({ stack, plates: plates.filter((plate) => plateInFilter(plate, filter)) }))
-        .filter((group) => group.plates.length > 0),
-    [matched, filter],
-  );
-  const visibleCount =
-    unit === "states" ? visibleStates.length : visibleGroups.reduce((sum, group) => sum + group.plates.length, 0);
+  const named = visible.filter((match) => match.by === "name");
+  const onPlates = visible.filter((match) => match.by === "plates");
 
   // Counts for the chips: the country picked, before the search box narrows it.
-  const counts = useMemo(() => {
-    const plateList = scoped.flatMap((stack) => stack.plates);
-    return {
-      states: {
-        all: scoped.length,
-        missing: scoped.filter((stack) => stateInFilter(stack, "missing")).length,
-        found: scoped.filter((stack) => stateInFilter(stack, "found")).length,
-      },
-      plates: {
-        all: plateList.length,
-        missing: plateList.filter((plate) => !plate.found).length,
-        found: plateList.filter((plate) => plate.found).length,
-      },
-    };
-  }, [scoped]);
+  const counts = useMemo(
+    () => ({
+      all: scoped.length,
+      missing: scoped.filter((stack) => stateInFilter(stack, "missing")).length,
+      found: scoped.filter((stack) => stateInFilter(stack, "found")).length,
+    }),
+    [scoped],
+  );
   const multiCountry = board.countries.ca.total > 0 || board.countries.mx.total > 0;
 
   const fullOpen = board.stacks.find((stack) => stack.key === openKey) ?? null;
   const openStack = fullOpen;
+  // Not the filtered ones: a plate stays put in the open panel once it is marked.
+  const openHits = tab === "play" ? matched.find((match) => match.stack.key === openKey)?.hits ?? [] : [];
   const passportFoundFor = (stack: Stack) =>
     passport.stacks.find((item) => item.key === stack.key)?.found ?? stack.found;
 
@@ -252,6 +213,8 @@ export default function App() {
         tripName={activeTrip?.name ?? null}
         describeSighting={describeSighting}
         passportFound={passportFoundFor(openStack)}
+        hits={openHits}
+        query={query.trim()}
         onToggle={handleToggle}
         onShowDetail={(plate) => setDetailId(plate.id)}
         onClose={onClose}
@@ -285,6 +248,12 @@ export default function App() {
         { value: passport.found, label: "plates in passport" },
         { value: passport.places.complete, label: "regions complete" },
       ];
+
+  const searching = query.trim() !== "";
+  const platesHeading = `${onPlates.length} ${onPlates.length === 1 ? "region has" : "regions have"} “${query.trim()}” on a plate`;
+  const list = (regions: RegionMatch[]) => (
+    <StateList regions={regions} selectedKey={wide ? openKey : null} nearbyCodes={nearbyCodes} onOpen={showStack} />
+  );
 
   const play = (
     <div className="flex flex-col gap-4">
@@ -329,8 +298,8 @@ export default function App() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onFocus={() => searchInputRef.current?.scrollIntoView({ block: "start" })}
-          placeholder="Search a region or slogan"
-          aria-label="Search plates"
+          placeholder="Search a region or plate"
+          aria-label="Search regions and plates"
           className="h-[54px] w-full scroll-mt-4 rounded-full border border-line-2 bg-surface-2 pl-12 pr-12 text-base outline-none transition-shadow placeholder:text-ink-3 focus:border-accent focus:ring-[3px] focus:ring-accent-soft"
         />
         {query && (
@@ -409,7 +378,7 @@ export default function App() {
       {/*
         Every segment has a fixed share of its control, and each count sits under
         its label, so switching country (2-digit counts in Canada, 3-digit in the
-        US) or States/Plates never changes a control's width or moves the rows.
+        US) never changes a control's width or moves the rows.
       */}
       <div className="mt-1 flex flex-col gap-2 lg:max-w-[720px] lg:flex-row lg:items-stretch">
         {multiCountry && (
@@ -431,27 +400,6 @@ export default function App() {
               ))}
           </div>
         )}
-        <div className="flex min-w-0 grow gap-2">
-        <div className="grid w-[132px] shrink-0 grid-cols-2 gap-1 rounded-2xl border border-line bg-surface-2 p-1" role="group" aria-label="List regions or plates">
-          {(
-            [
-              { key: "states", label: "Regions" },
-              { key: "plates", label: "Plates" },
-            ] as const
-          ).map(({ key, label }) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setUnit(key)}
-              aria-pressed={unit === key}
-              className={`h-11 min-w-0 rounded-xl text-[13px] font-semibold transition-colors ${
-                unit === key ? "bg-ink text-bg" : "text-ink-2 hover:text-ink"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
         <div className="grid min-w-0 grow grid-cols-3 gap-1 rounded-2xl border border-line bg-surface-2 p-1" role="group" aria-label="Which to show">
           {(["all", "missing", "found"] as const).map((key) => (
             <button
@@ -459,7 +407,7 @@ export default function App() {
               type="button"
               onClick={() => setFilter(key)}
               aria-pressed={filter === key}
-              aria-label={`${{ all: "All", missing: "Missing", found: "Found" }[key]} ${unit}: ${counts[unit][key]}`}
+              aria-label={`${{ all: "All", missing: "Missing", found: "Found" }[key]} regions: ${counts[key]}`}
               className={`flex h-11 min-w-0 flex-col items-center justify-center rounded-xl text-[13px] font-semibold leading-tight transition-colors ${
                 filter === key ? "bg-surface-3 text-ink shadow-sm" : "text-ink-2 hover:text-ink"
               }`}
@@ -470,53 +418,40 @@ export default function App() {
                   filter === key && key === "found" ? "text-accent" : "text-ink-3"
                 }`}
               >
-                {counts[unit][key]}
+                {counts[key]}
               </span>
             </button>
           ))}
         </div>
-        </div>
       </div>
 
       <p className="-mt-1 text-[13px] text-ink-2">
-        {query.trim()
-          ? `${visibleCount} ${unit === "states" ? (visibleCount === 1 ? "region" : "regions") : visibleCount === 1 ? "plate" : "plates"} match “${query.trim()}”`
+        {searching
+          ? named.length > 0
+            ? `${named.length} ${named.length === 1 ? "region matches" : "regions match"} “${query.trim()}”`
+            : onPlates.length > 0 && platesHeading
           : {
-              states: {
-                all: "Every state, province and territory. Tap one to see its plates.",
-                missing: "States, provinces and territories with no plate found yet.",
-                found: "States, provinces and territories with at least one plate found.",
-              },
-              plates: {
-                all: "Every plate, under its region.",
-                missing: "Plates still to find, under their region.",
-                found: "Plates you’ve found, under their region.",
-              },
-            }[unit][filter]}
+              all: "Every state, province and territory. Tap one to see its plates.",
+              missing: "States, provinces and territories with no plate found yet.",
+              found: "States, provinces and territories with at least one plate found.",
+            }[filter]}
       </p>
 
-      {visibleCount > 0 ? (
-        unit === "states" ? (
-          <StateList stacks={visibleStates} selectedKey={wide ? openKey : null} nearbyCodes={nearbyCodes} onOpen={showStack} />
-        ) : (
-          <PlateGroups
-            groups={visibleGroups}
-            onTrip={Boolean(activeTrip)}
-            describeSighting={describeSighting}
-            onToggle={handleToggle}
-            onShowDetail={(plate) => setDetailId(plate.id)}
-            onOpenStack={showStack}
-          />
-        )
+      {visible.length > 0 ? (
+        <>
+          {named.length > 0 && list(named)}
+          {named.length > 0 && onPlates.length > 0 && <h2 className="mt-2 font-sans text-[13px] font-normal tracking-normal text-ink-2">{platesHeading}</h2>}
+          {onPlates.length > 0 && list(onPlates)}
+        </>
       ) : (
         board.plates.length > 0 && (
           <div className="flex flex-col items-center rounded-3xl border border-line bg-surface px-6 py-12 text-center">
             <h3 className="text-lg font-semibold">
-              {query
-                ? `Nothing matches “${query}”${country === "all" ? "" : ` in ${COUNTRY_LABEL[country]}`}`
+              {searching
+                ? `${filter === "all" ? "Nothing" : `Nothing ${filter}`} matches “${query.trim()}”${country === "all" ? "" : ` in ${COUNTRY_LABEL[country]}`}`
                 : filter === "found"
-                  ? `No ${unit} found yet`
-                  : `No ${unit} left to find`}
+                  ? "No regions found yet"
+                  : "No regions left to find"}
             </h3>
             <p className="mt-2 max-w-sm text-sm text-ink-2">
               Try a state or province, a slogan like “Live Free or Die”, or clear the filters.
