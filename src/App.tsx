@@ -11,6 +11,7 @@ import { PassportView } from "./components/PassportView";
 import { PlateGroups, type PlateGroup } from "./components/PlateGroups";
 import { PlateDetail } from "./components/PlateDetail";
 import { PlateFace } from "./components/PlateFace";
+import { LoadRing, PlateLoading } from "./components/PlateLoading";
 import { PlateMark } from "./components/PlateMark";
 import { Sheet } from "./components/Sheet";
 import { StateFoundToast } from "./components/StateFoundToast";
@@ -20,6 +21,7 @@ import { SyncCard } from "./components/SyncCard";
 import { TripsView } from "./components/TripsView";
 import { countryOf } from "./data/states";
 import { buildBoard, shownMapView, type Board } from "./lib/board";
+import { loadedPercent } from "./lib/plateProgress";
 import { savedAtLabel } from "./lib/savedAt";
 import { searchRank } from "./lib/searchRank";
 import { plateTitle, type PlateStack as Stack } from "./lib/stacks";
@@ -382,6 +384,13 @@ export default function App() {
         </div>
       )}
 
+      {/* On a phone the map, which carries this itself, is on another tab. */}
+      {!wide && status === "loading" && (
+        <section className="rounded-3xl border border-line bg-surface p-4">
+          <PlateLoading progress={progress} />
+        </section>
+      )}
+
       {wide && (
         <section className="rounded-3xl border border-line bg-surface p-5">
           <BoardMap
@@ -638,7 +647,7 @@ export default function App() {
               : "Plates go straight into your passport"}
           </p>
         </button>
-        <ConnectionChip status={status} savedAt={savedAt} onRetry={refresh} />
+        <ConnectionChip status={status} savedAt={savedAt} progress={progress} onRetry={refresh} />
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -670,6 +679,17 @@ export default function App() {
             <ChevronDownIcon size={14} className="shrink-0 text-ink-2" />
           </button>
           <div className="flex shrink-0 items-center gap-2">
+            {/* The connection chip is desktop only; a phone gets just its ring,
+                and only while a newer list is really downloading. */}
+            {status === "updating" && progress && (
+              <span
+                role="img"
+                aria-label={`Updating the plate list${loadedPercent(progress) ? `, ${loadedPercent(progress)}` : ""}`}
+                className="glass flex size-11 items-center justify-center rounded-full"
+              >
+                <LoadRing progress={progress} size={22} thickness={3} />
+              </span>
+            )}
             <button
               type="button"
               onClick={() => setShowHow(true)}

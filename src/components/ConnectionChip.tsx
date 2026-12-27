@@ -1,4 +1,6 @@
-import { NoSignalIcon, RefreshIcon, SignalIcon, WarningIcon } from "./Icons";
+import { NoSignalIcon, SignalIcon, WarningIcon } from "./Icons";
+import { LoadRing } from "./PlateLoading";
+import { loadedPercent, type PlateProgress } from "../lib/plateProgress";
 import { savedAtLabel } from "../lib/savedAt";
 import type { ConnectionStatus } from "../types";
 
@@ -18,10 +20,16 @@ const TONE: Record<ConnectionStatus, string> = {
 };
 
 /** The one place the app admits what it knows about the network. */
-export function ConnectionChip({ status, savedAt, onRetry }: ConnectionChipProps) {
+export function ConnectionChip({
+  status,
+  savedAt,
+  progress,
+  onRetry,
+}: ConnectionChipProps & { progress: PlateProgress | null }) {
+  const percent = loadedPercent(progress);
   const label = {
-    loading: "Loading list…",
-    updating: "Updating list…",
+    loading: percent ? `Loading list… ${percent}` : "Loading list…",
+    updating: !progress ? "Checking for updates…" : percent ? `Updating list… ${percent}` : "Updating list…",
     online: "Online",
     offline: "Offline — cached",
     stale: `List from ${savedAtLabel(savedAt)}`,
@@ -29,8 +37,8 @@ export function ConnectionChip({ status, savedAt, onRetry }: ConnectionChipProps
   }[status];
 
   const icon = {
-    loading: <RefreshIcon />,
-    updating: <RefreshIcon />,
+    loading: <LoadRing progress={progress} />,
+    updating: <LoadRing progress={progress} />,
     online: <SignalIcon />,
     offline: <NoSignalIcon />,
     stale: <WarningIcon />,
@@ -50,7 +58,7 @@ export function ConnectionChip({ status, savedAt, onRetry }: ConnectionChipProps
       }`}
     >
       {icon}
-      <span className="whitespace-nowrap">{label}</span>
+      <span className="whitespace-nowrap tabular-nums">{label}</span>
     </button>
   );
 }
