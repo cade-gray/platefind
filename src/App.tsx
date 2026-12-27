@@ -291,16 +291,6 @@ export default function App() {
         ))}
       </div>
 
-      {!activeTrip && (
-        <p className="text-[13.5px] leading-relaxed text-ink-2">
-          Plates you log now go straight into your passport.{" "}
-          <button type="button" onClick={() => setTab("trips")} className="font-semibold text-trip hover:underline">
-            Start a trip
-          </button>{" "}
-          for a fresh board on the road.
-        </p>
-      )}
-
       <div className="relative lg:max-w-[560px]">
         <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-3">
           <SearchIcon size={20} />
