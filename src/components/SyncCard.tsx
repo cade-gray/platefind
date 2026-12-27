@@ -23,8 +23,8 @@ export function SyncCard({ account, status, error, syncedAt, signingOut, onSignI
         <div>
           <h3 className="text-[17px] font-bold">Sign in to sync your plates</h3>
           <p className="mt-1 text-[13.5px] text-ink-2">
-            Right now your trips and passport are only on this device. Sign in to make sure they’re backed up and in sync
-            everywhere you play. Plates you’ve already found come with you.
+            Right now your trips and passport are only on this device. Sign in or create an account to make sure they’re
+            backed up and in sync everywhere you play. Plates you’ve already found come with you.
           </p>
         </div>
         {error && (
@@ -39,7 +39,7 @@ export function SyncCard({ account, status, error, syncedAt, signingOut, onSignI
           disabled={status === "signing-in"}
           className="h-11 self-start rounded-xl bg-accent px-4 text-sm font-semibold text-accent-ink transition-opacity disabled:opacity-60"
         >
-          {status === "signing-in" ? "Opening sign-in…" : "Sign in"}
+          {status === "signing-in" ? "Opening sign-in…" : "Sign in or create account"}
         </button>
       </section>
     );

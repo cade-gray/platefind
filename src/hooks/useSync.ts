@@ -73,6 +73,8 @@ export function useSync(state: Snapshot, replace: (next: Snapshot) => void, clea
   const [error, setError] = useState<string | null>(null);
   const [syncedAt, setSyncedAt] = useState<number | null>(() => readNumber(SYNCED_AT_KEY) || null);
 
+  /** Back from the login page, with the sign-in not finished yet. */
+  const [returning, setReturning] = useState(() => new URLSearchParams(window.location.search).has("code"));
   const [signingOut, setSigningOut] = useState(false);
   /** Changes a sign-out could not send, waiting for the player to decide. */
   const [unsynced, setUnsynced] = useState(0);
@@ -182,6 +184,7 @@ export function useSync(state: Snapshot, replace: (next: Snapshot) => void, clea
     finishSignIn()
       .then((signedIn) => {
         if (cancelled) return;
+        setReturning(false);
         if (signedIn) {
           // First sync for this account on this device: send everything here,
           // so it merges with whatever the account already has.
@@ -195,6 +198,7 @@ export function useSync(state: Snapshot, replace: (next: Snapshot) => void, clea
       })
       .catch((err: Error) => {
         if (cancelled) return;
+        setReturning(false);
         setError(err.message);
         setStatus(accountRef.current ? "error" : "off");
       });
@@ -268,6 +272,7 @@ export function useSync(state: Snapshot, replace: (next: Snapshot) => void, clea
     status,
     error,
     syncedAt,
+    returning,
     signingOut,
     unsynced,
     signIn,

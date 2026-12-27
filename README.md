@@ -47,7 +47,10 @@ npm run lint
   a device merges what is already there into the account. Signing out sends any
   unsent changes, then clears the trips and passport from the device (the plate
   list in IndexedDB is the same for everyone and stays); if they can't be sent
-  it asks first. A token the API rejects signs out but leaves the plates. Endpoints come from `VITE_LOGIN_URL`,
+  it asks first. A token the API rejects signs out but leaves the plates.
+  A signed-out player with plates in their passport gets a reminder to sign in
+  (`src/components/SignInReminder.tsx`); "Not now" hides it for two weeks.
+  Endpoints come from `VITE_LOGIN_URL`,
   `VITE_AUTH_API_URL` and `VITE_API_URL`, defaulting to production.
 - **Nearby** (`src/hooks/useNearby.ts`) watches the device's location, works out
   which state or province you are in by point-in-polygon against coarse
