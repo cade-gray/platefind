@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SideNavItems, TabBar, type Tab } from "./components/AppNav";
 import { BoardMap, type MapView } from "./components/BoardMap";
 import { ConfirmReset } from "./components/ConfirmReset";
+import { ConfirmSignOut } from "./components/ConfirmSignOut";
 import { ConnectionBanner, ConnectionChip } from "./components/ConnectionChip";
 import { HowToPlay } from "./components/HowToPlay";
 import { ChevronDownIcon, CloseIcon, GearIcon, InfoIcon, RoadIcon, SearchIcon, StarIcon } from "./components/Icons";
@@ -62,7 +63,14 @@ export default function App() {
   const { plates, savedAt, status, progress, refresh } = usePlates();
   const trips = useTrips();
   const syncState = useMemo(() => ({ trips: trips.trips, sightings: trips.sightings }), [trips.trips, trips.sightings]);
-  const sync = useSync(syncState, trips.replace);
+  const [justFound, setJustFound] = useState<{ id: number; fresh: boolean; at: number } | null>(null);
+  const { resetAll } = trips;
+  /** Takes the trips and passport off this device, with the toast that could undo into them. */
+  const clearPlayer = useCallback(() => {
+    resetAll();
+    setJustFound(null);
+  }, [resetAll]);
+  const sync = useSync(syncState, trips.replace, clearPlayer);
   const { activeTrip, sightings, firstSeen, logFor } = trips;
   const nearby = useNearby();
 
@@ -77,7 +85,6 @@ export default function App() {
   const [showHow, setShowHow] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showReset, setShowReset] = useState(false);
-  const [justFound, setJustFound] = useState<{ id: number; fresh: boolean; at: number } | null>(null);
   const wide = useMediaQuery("(min-width: 1024px)");
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -155,6 +162,11 @@ export default function App() {
     const log = logFor(id);
     trips.toggle(id);
     setJustFound(log.here ? null : { id, fresh: !log.inPassport, at: Date.now() });
+  };
+
+  const openSettings = () => {
+    setShowSettings(true);
+    setJustFound(null); // the toast floats over dialogs, and would cover the prompts' buttons
   };
 
   const showStack = (stack: Stack) => setOpenKey(stack.key);
@@ -575,7 +587,7 @@ export default function App() {
         <div className="flex flex-col gap-1">
           <button
             type="button"
-            onClick={() => setShowSettings(true)}
+            onClick={openSettings}
             className="flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
           >
             <GearIcon />
@@ -632,7 +644,7 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setShowSettings(true)}
+              onClick={openSettings}
               aria-label={sync.error ? "Settings, sign-in needs attention" : "Settings"}
               className="glass relative flex size-11 items-center justify-center rounded-full"
             >
@@ -662,7 +674,16 @@ export default function App() {
           <footer className="mt-10 flex flex-col gap-1.5 border-t border-line pt-5 text-[13px] text-ink-3 sm:flex-row sm:items-center sm:justify-between">
             <span>
               Plate list cached on this device {savedAtLabel(savedAt)} ·{" "}
-              {sync.account ? "your passport syncs to your account" : "your passport never leaves this device"}
+              {sync.account ? (
+                "your passport syncs to your account"
+              ) : (
+                <>
+                  your passport is only on this device.{" "}
+                  <button type="button" onClick={sync.signIn} className="font-semibold text-accent hover:text-ink hover:underline">
+                    Sign in to keep it synced
+                  </button>
+                </>
+              )}
             </span>
             <span>
               A road game by{" "}
@@ -684,9 +705,9 @@ export default function App() {
 
       <PlateDetail plate={detail} onClose={() => setDetailId(null)} onToggle={handleToggle} />
       <HowToPlay open={showHow} onClose={() => setShowHow(false)} />
-      {/* The reset prompt takes the place of Settings, and cancelling goes back to it. */}
+      {/* The two prompts take the place of Settings, and cancelling goes back to it. */}
       <SettingsDialog
-        open={showSettings && !showReset}
+        open={showSettings && !showReset && !sync.unsynced}
         onClose={() => setShowSettings(false)}
         theme={theme}
         onToggleTheme={toggleTheme}
@@ -696,8 +717,9 @@ export default function App() {
             status={sync.status}
             error={sync.error}
             syncedAt={sync.syncedAt}
+            signingOut={sync.signingOut}
             onSignIn={sync.signIn}
-            onSignOut={sync.signOut}
+            onSignOut={() => void sync.signOut()}
             onSyncNow={sync.syncNow}
           />
         }
@@ -710,12 +732,12 @@ export default function App() {
         synced={Boolean(sync.account)}
         onCancel={() => setShowReset(false)}
         onConfirm={() => {
-          trips.resetAll();
+          clearPlayer();
           setShowReset(false);
           setShowSettings(false);
-          setJustFound(null);
         }}
       />
+      <ConfirmSignOut unsynced={sync.unsynced} onCancel={sync.staySignedIn} onConfirm={sync.signOutAnyway} />
       {justFound && toastPlate && toast && (
         <StateFoundToast
           // a new find, even of the same plate again, starts a fresh toast and timer

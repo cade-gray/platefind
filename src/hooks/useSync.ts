@@ -21,6 +21,8 @@ const CURSOR_KEY = "platefind:syncCursor";
 const SYNCED_AT_KEY = "platefind:syncedAt";
 /** Changes wait this long, so a run of taps goes up in one request. */
 const DEBOUNCE = 1500;
+/** How long signing out waits for the last changes to go up. */
+const SIGN_OUT_WAIT = 8000;
 
 export type SyncStatus = "off" | "signing-in" | "syncing" | "synced" | "offline" | "error";
 
@@ -61,12 +63,19 @@ interface SyncResponse {
  * recorded as a pending record the moment it happens (so its time is when the
  * player made it, even offline), then sent with the next sync. A sync pushes
  * the pending records, pulls whatever changed on other devices, and folds it in.
+ *
+ * Signing out sends what is still pending, then calls `clear` to take the
+ * player's trips and passport off the device; the account keeps them.
  */
-export function useSync(state: Snapshot, replace: (next: Snapshot) => void) {
+export function useSync(state: Snapshot, replace: (next: Snapshot) => void, clear: () => void) {
   const [account, setAccount] = useState<Account | null>(readAccount);
   const [status, setStatus] = useState<SyncStatus>(() => (readAccount() ? "syncing" : "off"));
   const [error, setError] = useState<string | null>(null);
   const [syncedAt, setSyncedAt] = useState<number | null>(() => readNumber(SYNCED_AT_KEY) || null);
+
+  const [signingOut, setSigningOut] = useState(false);
+  /** Changes a sign-out could not send, waiting for the player to decide. */
+  const [unsynced, setUnsynced] = useState(0);
 
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -75,7 +84,8 @@ export function useSync(state: Snapshot, replace: (next: Snapshot) => void) {
   /** The state the last diff was taken against. */
   const baseline = useRef(state);
   const pending = useRef<Pending>(readPending());
-  const inFlight = useRef(false);
+  /** The sync running now, if one is. */
+  const running = useRef<Promise<void> | null>(null);
   const again = useRef(false);
   const timer = useRef<number | undefined>(undefined);
 
@@ -84,14 +94,7 @@ export function useSync(state: Snapshot, replace: (next: Snapshot) => void) {
     store(PENDING_KEY, isEmpty(next) ? null : next);
   };
 
-  const sync = useCallback(async () => {
-    const current = accountRef.current;
-    if (!current) return;
-    if (inFlight.current) {
-      again.current = true;
-      return;
-    }
-    inFlight.current = true;
+  const syncOnce = useCallback(async (current: Account) => {
     setStatus("syncing");
 
     const sent = pending.current;
@@ -106,9 +109,11 @@ export function useSync(state: Snapshot, replace: (next: Snapshot) => void) {
         }),
       });
 
+      if (accountRef.current?.token !== current.token) return; // signed out meanwhile
       if (response.status === 401) {
         // Signed out somewhere else, or the token was revoked. The plates stay.
         forgetAccount();
+        accountRef.current = null; // now, not next render: a sign-out may be waiting on this
         setAccount(null);
         setPending(emptyPending());
         store(CURSOR_KEY, null);
@@ -135,15 +140,27 @@ export function useSync(state: Snapshot, replace: (next: Snapshot) => void) {
       setError(null);
       setStatus("synced");
     } catch {
+      if (accountRef.current?.token !== current.token) return;
       setStatus(navigator.onLine ? "error" : "offline");
-    } finally {
-      inFlight.current = false;
-      if (again.current) {
-        again.current = false;
-        void sync();
-      }
     }
   }, [replace]);
+
+  /** One sync at a time: asking during one runs another straight after it. */
+  const sync = useCallback(async () => {
+    const current = accountRef.current;
+    if (!current) return;
+    if (running.current) {
+      again.current = true;
+      return;
+    }
+    running.current = syncOnce(current);
+    await running.current;
+    running.current = null;
+    if (again.current) {
+      again.current = false;
+      void sync();
+    }
+  }, [syncOnce]);
 
   // Record every change as it happens.
   useEffect(() => {
@@ -208,18 +225,55 @@ export function useSync(state: Snapshot, replace: (next: Snapshot) => void) {
     });
   }, []);
 
-  const signOut = useCallback(() => {
+  /** Signs out and clears the device, whether or not everything was sent. */
+  const finishSignOut = useCallback(() => {
+    setUnsynced(0);
     const current = accountRef.current;
     if (!current) return;
     endSession(current);
+    // Before clearing, or the clear would be recorded as deleting everything
+    // and sent to the account.
     accountRef.current = null;
     setAccount(null);
     setPending(emptyPending());
     store(CURSOR_KEY, null);
     store(SYNCED_AT_KEY, null);
     setSyncedAt(null);
+    setError(null);
     setStatus("off");
-  }, []);
+    clear();
+  }, [clear]);
 
-  return { account, status, error, syncedAt, signIn, signOut, syncNow: sync };
+  /** Sends anything still pending, then signs out; asks first if it can't. */
+  const signOut = useCallback(async () => {
+    if (!accountRef.current) return;
+    setSigningOut(true);
+    const giveUp = Date.now() + SIGN_OUT_WAIT;
+    // Two rounds: one already in flight may have started before the last change.
+    for (let round = 0; round < 2 && accountRef.current && !isEmpty(pending.current); round++) {
+      const wait = new Promise<void>((resolve) => window.setTimeout(resolve, Math.max(0, giveUp - Date.now())));
+      await Promise.race([running.current ?? sync(), wait]);
+    }
+    setSigningOut(false);
+    const { trips, sightings } = pending.current;
+    const left = Object.keys(trips).length + Object.keys(sightings).length;
+    if (left) setUnsynced(left);
+    else finishSignOut();
+  }, [sync, finishSignOut]);
+
+  const staySignedIn = useCallback(() => setUnsynced(0), []);
+
+  return {
+    account,
+    status,
+    error,
+    syncedAt,
+    signingOut,
+    unsynced,
+    signIn,
+    signOut,
+    signOutAnyway: finishSignOut,
+    staySignedIn,
+    syncNow: sync,
+  };
 }

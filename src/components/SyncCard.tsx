@@ -8,21 +8,23 @@ interface SyncCardProps {
   status: SyncStatus;
   error: string | null;
   syncedAt: number | null;
+  /** Sending the last changes before signing out. */
+  signingOut: boolean;
   onSignIn: () => void;
   onSignOut: () => void;
   onSyncNow: () => void;
 }
 
 /** Sign in to back up and sync the passport, or see how syncing is going. */
-export function SyncCard({ account, status, error, syncedAt, onSignIn, onSignOut, onSyncNow }: SyncCardProps) {
+export function SyncCard({ account, status, error, syncedAt, signingOut, onSignIn, onSignOut, onSyncNow }: SyncCardProps) {
   if (!account) {
     return (
       <section className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5">
         <div>
-          <h3 className="text-[17px] font-bold">Keep your passport safe</h3>
+          <h3 className="text-[17px] font-bold">Sign in to sync your plates</h3>
           <p className="mt-1 text-[13.5px] text-ink-2">
-            Sign in to back up your trips and passport and keep them the same on every device. Plates you’ve already
-            found here come with you.
+            Right now your trips and passport are only on this device. Sign in to make sure they’re backed up and in sync
+            everywhere you play. Plates you’ve already found come with you.
           </p>
         </div>
         {error && (
@@ -37,7 +39,7 @@ export function SyncCard({ account, status, error, syncedAt, onSignIn, onSignOut
           disabled={status === "signing-in"}
           className="h-11 self-start rounded-xl bg-accent px-4 text-sm font-semibold text-accent-ink transition-opacity disabled:opacity-60"
         >
-          {status === "signing-in" ? "Opening sign-in…" : "Sign in to sync"}
+          {status === "signing-in" ? "Opening sign-in…" : "Sign in"}
         </button>
       </section>
     );
@@ -76,9 +78,10 @@ export function SyncCard({ account, status, error, syncedAt, onSignIn, onSignOut
       <button
         type="button"
         onClick={onSignOut}
-        className="h-9 rounded-lg px-3 text-[13px] font-semibold text-ink-2 hover:bg-surface-2 hover:text-ink"
+        disabled={signingOut}
+        className="h-9 shrink-0 rounded-lg px-3 text-[13px] font-semibold text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-60"
       >
-        Sign out
+        {signingOut ? "Signing out…" : "Sign out"}
       </button>
     </section>
   );
