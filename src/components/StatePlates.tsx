@@ -1,5 +1,6 @@
 import { CloseIcon } from "./Icons";
 import { PlateRow } from "./PlateRow";
+import type { PlateHit } from "../lib/search";
 import type { PlateStack } from "../lib/stacks";
 import type { Sighting } from "../hooks/useTrips";
 import type { BoardPlate } from "../types";
@@ -12,6 +13,9 @@ interface StatePlatesProps {
   describeSighting: (sighting: Sighting) => string;
   /** How many of this stack's plates are in the passport. */
   passportFound: number;
+  /** The plates the search box found here, listed ahead of the rest. */
+  hits: PlateHit[];
+  query: string;
   onToggle: (id: number) => void;
   onShowDetail: (plate: BoardPlate) => void;
   onClose?: () => void;
@@ -21,18 +25,36 @@ interface StatePlatesProps {
 /**
  * A state's plates as a list, standard plate first, each with the one button
  * that logs it. On a trip, a plate stamped on an earlier trip says where, and
- * the button still counts it for this one.
+ * the button still counts it for this one. Opened from a search that matched
+ * some of them, those come first: a state can have hundreds.
  */
 export function StatePlates({
   stack,
   tripName,
   describeSighting,
   passportFound,
+  hits,
+  query,
   onToggle,
   onShowDetail,
   onClose,
   headingId,
 }: StatePlatesProps) {
+  const hitIds = new Set(hits.map((hit) => hit.plate.id));
+  const row = (plate: BoardPlate, hit?: PlateHit) => (
+    <PlateRow
+      key={plate.id}
+      stack={stack}
+      plate={plate}
+      hit={hit}
+      onTrip={Boolean(tripName)}
+      describeSighting={describeSighting}
+      onToggle={onToggle}
+      onShowDetail={onShowDetail}
+    />
+  );
+  const rest = stack.plates.filter((plate) => !hitIds.has(plate.id));
+
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
@@ -41,7 +63,7 @@ export function StatePlates({
             {stack.name}
           </h2>
           <p className="mt-0.5 text-[13px] text-ink-2">
-            {stack.sub ?? `${stack.total} ${stack.total === 1 ? "plate" : "plates"} · standard plate first`}
+            {stack.sub ?? `${stack.total} ${stack.total === 1 ? "plate" : "plates"}${hits.length ? "" : " · standard plate first"}`}
           </p>
         </div>
         {onClose && (
@@ -73,19 +95,16 @@ export function StatePlates({
         </div>
       </div>
 
-      <ul className="mt-4 flex flex-col gap-2.5">
-        {stack.plates.map((plate) => (
-          <PlateRow
-            key={plate.id}
-            stack={stack}
-            plate={plate}
-            onTrip={Boolean(tripName)}
-            describeSighting={describeSighting}
-            onToggle={onToggle}
-            onShowDetail={onShowDetail}
-          />
-        ))}
-      </ul>
+      {hits.length > 0 && (
+        <>
+          <h3 className="mt-5 text-[13px] font-bold text-ink-2 [overflow-wrap:anywhere]">
+            {hits.length} {hits.length === 1 ? "plate matches" : "plates match"} “{query}”
+          </h3>
+          <ul className="mt-2 flex flex-col gap-2.5">{hits.map((hit) => row(hit.plate, hit))}</ul>
+          {rest.length > 0 && <h3 className="mt-6 text-[13px] font-bold text-ink-2">Other plates</h3>}
+        </>
+      )}
+      <ul className={`flex flex-col gap-2.5 ${hits.length ? "mt-2" : "mt-4"}`}>{rest.map((plate) => row(plate))}</ul>
     </div>
   );
 }
