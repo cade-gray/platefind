@@ -29,9 +29,10 @@ npm run lint
 - **Offline.** The plate list is cached in IndexedDB (it is too big for
   `localStorage`) and rendered as soon as it is read, before and without any
   network. On a first load with nothing cached, plates appear on the map as they
-  stream in, under a progress bar. A background refresh
-  replaces it when the API answers, and a failed refresh never clears what is
-  already there. `public/sw.js` caches the app shell and the webfonts so the app
+  stream in, under a progress ring. After that, a background refresh sends the
+  saved list's version (`GET /plates?version=`) and downloads the list again only
+  if it has changed, with a small ring in the header. A failed refresh never
+  clears what is already there. `public/sw.js` caches the app shell and the webfonts so the app
   can also be *opened* with no signal. `src/hooks/usePlates.ts` reports which of
   six connection states you are in, and the header says so.
 - **Progress** is trips and sightings under `platefind:trips` and

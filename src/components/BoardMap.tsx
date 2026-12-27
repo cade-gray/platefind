@@ -1,9 +1,10 @@
 import { CanadaMap } from "./CanadaMap";
 import { MexicoMap } from "./MexicoMap";
 import { NorthAmericaMap } from "./NorthAmericaMap";
+import { PlateLoading } from "./PlateLoading";
 import { UsMap } from "./UsMap";
 import { shownMapView, type Board, type MapView } from "../lib/board";
-import type { PlateProgress } from "../hooks/usePlates";
+import type { PlateProgress } from "../lib/plateProgress";
 
 export type { MapView };
 
@@ -18,44 +19,8 @@ interface BoardMapProps {
   /** Trip boards colour a passport first in amber. */
   trip: boolean;
   loading: boolean;
-  /** A first load in flight: how many plates are in so far. */
+  /** A download in flight: how many plates are in so far. */
   progress: PlateProgress | null;
-}
-
-/** A thin bar over the map while the plate list streams in on a first load. */
-function PlateLoadBar({ progress }: { progress: PlateProgress | null }) {
-  const loaded = progress?.loaded ?? 0;
-  const total = progress?.total ?? null;
-  const share = total ? Math.min(1, loaded / total) : null;
-  const label =
-    loaded === 0
-      ? "Loading the plate list…"
-      : total
-        ? `Loading plates · ${loaded.toLocaleString()} of ${total.toLocaleString()}`
-        : `Loading plates · ${loaded.toLocaleString()} so far`;
-
-  return (
-    <div className="mb-3" role="status" aria-live="polite">
-      <div className="mb-1.5 text-[12.5px] font-semibold tabular-nums text-ink-2">{label}</div>
-      <div
-        className="h-1.5 overflow-hidden rounded-full bg-surface-2"
-        role="progressbar"
-        aria-label="Plates loaded"
-        aria-valuemin={0}
-        aria-valuemax={total ?? undefined}
-        aria-valuenow={total ? loaded : undefined}
-      >
-        {share === null ? (
-          <div className="h-full w-1/3 rounded-full bg-accent animate-[plate-load_1.2s_ease-in-out_infinite]" />
-        ) : (
-          <div
-            className="h-full rounded-full bg-accent transition-[width] duration-200"
-            style={{ width: `${Math.max(2, share * 100)}%` }}
-          />
-        )}
-      </div>
-    </div>
-  );
 }
 
 /** Country tabs, the map, and its legend. Tapping a place opens its plates. */
@@ -104,7 +69,9 @@ export function BoardMap({ board, view, onView, nearbyCodes, onSelect, trip, loa
       )}
 
       {loading ? (
-        <PlateLoadBar progress={progress} />
+        <div className="mb-3">
+          <PlateLoading progress={progress} />
+        </div>
       ) : (
         board.plates.length === 0 && (
           <p className="mb-3 text-[12.5px] font-semibold text-ink-3">No plate list available yet.</p>

@@ -3,18 +3,23 @@ import type { Plate } from "../types";
 /**
  * The saved plate list, kept in IndexedDB.
  *
- * The list is over 15 MB, mostly plate artwork, which is three times what
+ * The list is tens of megabytes, mostly plate artwork, which is many times what
  * localStorage will hold, so it lives in IndexedDB instead. Records are stored
  * as structured clones, so there is no JSON round trip on either side.
  */
 export interface CacheEntry {
+  /** When the list was last known to match the server. */
   savedAt: number;
   plates: Plate[];
+  /** The API's hash of this list; missing if saved before the API sent one. */
+  version?: string | null;
 }
 
 const DB_NAME = "platefind";
 const STORE = "cache";
 const KEY = "plates";
+/** When an unchanged list was last confirmed, kept apart so that confirming it doesn't rewrite it. */
+const CHECKED_KEY = "platesCheckedAt";
 /** Where the list lived before it outgrew localStorage. */
 const LEGACY_KEY = "platefind:plateCache";
 
@@ -50,13 +55,18 @@ export async function readCache(): Promise<CacheEntry | null> {
   const legacy = readLegacy();
   try {
     const db = await openDb();
-    const stored = await new Promise<unknown>((resolve, reject) => {
-      const request = db.transaction(STORE, "readonly").objectStore(STORE).get(KEY);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+    const [stored, checkedAt] = await new Promise<[unknown, unknown]>((resolve, reject) => {
+      const tx = db.transaction(STORE, "readonly");
+      const list = tx.objectStore(STORE).get(KEY);
+      const checked = tx.objectStore(STORE).get(CHECKED_KEY);
+      tx.oncomplete = () => resolve([list.result, checked.result]);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
     });
     db.close();
-    if (valid(stored)) return stored;
+    if (valid(stored)) {
+      return typeof checkedAt === "number" ? { ...stored, savedAt: Math.max(stored.savedAt, checkedAt) } : stored;
+    }
   } catch {
     // private browsing or storage disabled: fall through
   }
@@ -64,18 +74,31 @@ export async function readCache(): Promise<CacheEntry | null> {
   return legacy;
 }
 
-/** Saves the list; resolves to whether it was saved. Never throws. */
-export async function writeCache(plates: Plate[], savedAt: number): Promise<boolean> {
+async function put(value: unknown, key: string): Promise<void> {
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+  db.close();
+}
+
+/** Notes that the saved list still matches the server. Never throws. */
+export async function confirmCache(at: number): Promise<void> {
   try {
-    const db = await openDb();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE, "readwrite");
-      tx.objectStore(STORE).put({ savedAt, plates } satisfies CacheEntry, KEY);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error);
-    });
-    db.close();
+    await put(at, CHECKED_KEY);
+  } catch {
+    // only the "saved" date suffers
+  }
+}
+
+/** Saves the list; resolves to whether it was saved. Never throws. */
+export async function writeCache(plates: Plate[], savedAt: number, version: string | null = null): Promise<boolean> {
+  try {
+    await put({ savedAt, plates, version } satisfies CacheEntry, KEY);
     return true;
   } catch (error) {
     // over quota or storage disabled: the session still works, it just won't
