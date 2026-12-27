@@ -60,6 +60,20 @@ export function InfoIcon({ size = 18, className }: IconProps) {
   );
 }
 
+/** Settings: a gear. */
+export function GearIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" className={className} aria-hidden="true">
+      <path
+        d="M7.72 3.45 L7.89 1.58 L10.11 1.58 L10.28 3.45 L12.02 4.17 L13.46 2.97 L15.03 4.54 L13.83 5.98 L14.55 7.72 L16.42 7.89 L16.42 10.11 L14.55 10.28 L13.83 12.02 L15.03 13.46 L13.46 15.03 L12.02 13.83 L10.28 14.55 L10.11 16.42 L7.89 16.42 L7.72 14.55 L5.98 13.83 L4.54 15.03 L2.97 13.46 L4.17 12.02 L3.45 10.28 L1.58 10.11 L1.58 7.89 L3.45 7.72 L4.17 5.98 L2.97 4.54 L4.54 2.97 L5.98 4.17 Z"
+        {...stroke}
+        strokeWidth={1.5}
+      />
+      <circle cx="9" cy="9" r="2.3" {...stroke} strokeWidth={1.5} />
+    </svg>
+  );
+}
+
 export function SearchIcon({ size = 18, className }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 18 18" className={className} aria-hidden="true">

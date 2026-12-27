@@ -12,11 +12,15 @@ interface ModalProps {
 
 export function Modal({ open, onClose, labelledBy, children, showClose = true }: ModalProps) {
   const panel = useRef<HTMLDivElement>(null);
+  // Kept in a ref so a parent re-render, which makes a new onClose, does not
+  // rerun the effect and pull focus off the control being used.
+  const close = useRef(onClose);
+  close.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") close.current();
     };
     document.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
@@ -26,7 +30,7 @@ export function Modal({ open, onClose, labelledBy, children, showClose = true }:
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previous;
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

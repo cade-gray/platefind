@@ -19,7 +19,7 @@ export function SyncCard({ account, status, error, syncedAt, onSignIn, onSignOut
     return (
       <section className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5">
         <div>
-          <h2 className="font-display text-[17px] font-bold">Keep your passport safe</h2>
+          <h3 className="text-[17px] font-bold">Keep your passport safe</h3>
           <p className="mt-1 text-[13.5px] text-ink-2">
             Sign in to back up your trips and passport and keep them the same on every device. Plates you’ve already
             found here come with you.
