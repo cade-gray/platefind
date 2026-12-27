@@ -44,8 +44,10 @@ npm run lint
   `src/hooks/useSync.ts` records each change as it happens, then pushes it to
   platefind-api's `POST /sync` and folds in changes from other devices
   (`src/lib/syncJournal.ts`, last write wins per record). The first sign-in on
-  a device merges what is already there into the account; signing out keeps
-  the plates on the device. Endpoints come from `VITE_LOGIN_URL`,
+  a device merges what is already there into the account. Signing out sends any
+  unsent changes, then clears the trips and passport from the device (the plate
+  list in IndexedDB is the same for everyone and stays); if they can't be sent
+  it asks first. A token the API rejects signs out but leaves the plates. Endpoints come from `VITE_LOGIN_URL`,
   `VITE_AUTH_API_URL` and `VITE_API_URL`, defaulting to production.
 - **Nearby** (`src/hooks/useNearby.ts`) watches the device's location, works out
   which state or province you are in by point-in-polygon against coarse

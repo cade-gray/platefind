@@ -140,7 +140,7 @@ async function exchange(): Promise<Account | null> {
   return account;
 }
 
-/** Forgets the account on this device. Its plates stay here. */
+/** Forgets the account on this device. useSync clears its plates. */
 export function signOut(account: Account) {
   saveAccount(null);
   // Best effort: an unreachable auth API still leaves this device signed out.
