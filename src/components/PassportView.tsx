@@ -1,5 +1,4 @@
-import type { ReactNode } from "react";
-import { RefreshIcon, StarIcon } from "./Icons";
+import { StarIcon } from "./Icons";
 import type { Board } from "../lib/board";
 import type { Sighting } from "../hooks/useTrips";
 import type { Plate } from "../types";
@@ -10,16 +9,13 @@ interface PassportViewProps {
   /** The newest firsts: each plate's first sighting, newest first. */
   firsts: Array<{ plate: Plate; sighting: Sighting }>;
   describeSighting: (sighting: Sighting) => string;
-  onReset: () => void;
-  /** The sign-in and sync card. */
-  sync: ReactNode;
 }
 
 const RADIUS = 46;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /** The plate passport: every plate ever found, whichever trip it came from. */
-export function PassportView({ board, tripCount, firsts, describeSighting, onReset, sync }: PassportViewProps) {
+export function PassportView({ board, tripCount, firsts, describeSighting }: PassportViewProps) {
   const total = board.plates.length;
   const fraction = total ? board.found / total : 0;
   const { countries } = board;
@@ -76,8 +72,6 @@ export function PassportView({ board, tripCount, firsts, describeSighting, onRes
         </dl>
       </section>
 
-      {sync}
-
       {breakdown.length > 1 && (
         <dl className="flex flex-col gap-3 rounded-3xl border border-line bg-surface px-5 py-4" aria-label="Passport by country">
           {breakdown.map(({ label, found, total: of }) => (
@@ -126,16 +120,6 @@ export function PassportView({ board, tripCount, firsts, describeSighting, onRes
           </p>
         )}
       </section>
-
-      <button
-        type="button"
-        onClick={onReset}
-        disabled={board.found === 0 && tripCount === 0}
-        className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-danger-line bg-danger-soft text-sm font-semibold text-danger transition-colors hover:border-danger hover:bg-danger hover:text-white disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-danger-line disabled:hover:bg-danger-soft disabled:hover:text-danger"
-      >
-        <RefreshIcon />
-        Reset passport and trips
-      </button>
     </div>
   );
 }

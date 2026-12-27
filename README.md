@@ -24,7 +24,7 @@ npm run lint
 - **Theme** lives on `<html data-theme>`. Tailwind utilities compile to
   `var(--color-*)`, so `src/index.css` swaps the whole palette by redefining
   those variables under `[data-theme="dark"]`. The system setting is followed
-  until someone flicks the headlight switch, and `index.html` sets the attribute
+  until someone flicks the headlight switch in Settings, and `index.html` sets the attribute
   before first paint so a dark reload never flashes white.
 - **Offline.** The plate list is cached in IndexedDB (it is too big for
   `localStorage`) and rendered as soon as it is read, before and without any

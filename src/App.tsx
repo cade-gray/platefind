@@ -3,15 +3,15 @@ import { SideNavItems, TabBar, type Tab } from "./components/AppNav";
 import { BoardMap, type MapView } from "./components/BoardMap";
 import { ConfirmReset } from "./components/ConfirmReset";
 import { ConnectionBanner, ConnectionChip } from "./components/ConnectionChip";
-import { HeadlightToggle } from "./components/HeadlightToggle";
 import { HowToPlay } from "./components/HowToPlay";
-import { ChevronDownIcon, CloseIcon, InfoIcon, RoadIcon, SearchIcon, StarIcon } from "./components/Icons";
+import { ChevronDownIcon, CloseIcon, GearIcon, InfoIcon, RoadIcon, SearchIcon, StarIcon } from "./components/Icons";
 import { NearbyStrip } from "./components/NearbyStrip";
 import { PassportView } from "./components/PassportView";
 import { PlateDetail } from "./components/PlateDetail";
 import { PlateFace } from "./components/PlateFace";
 import { LoadRing, PlateLoading } from "./components/PlateLoading";
 import { PlateMark } from "./components/PlateMark";
+import { SettingsDialog } from "./components/SettingsDialog";
 import { Sheet } from "./components/Sheet";
 import { StateFoundToast } from "./components/StateFoundToast";
 import { StateList } from "./components/StateList";
@@ -75,6 +75,7 @@ export default function App() {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<number | null>(null);
   const [showHow, setShowHow] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [showReset, setShowReset] = useState(false);
   const [justFound, setJustFound] = useState<{ id: number; fresh: boolean; at: number } | null>(null);
   const wide = useMediaQuery("(min-width: 1024px)");
@@ -540,18 +541,6 @@ export default function App() {
       tripCount={trips.trips.length}
       firsts={firsts}
       describeSighting={describeSighting}
-      onReset={() => setShowReset(true)}
-      sync={
-        <SyncCard
-          account={sync.account}
-          status={sync.status}
-          error={sync.error}
-          syncedAt={sync.syncedAt}
-          onSignIn={sync.signIn}
-          onSignOut={sync.signOut}
-          onSyncNow={sync.syncNow}
-        />
-      }
     />
   );
 
@@ -583,7 +572,16 @@ export default function App() {
           </p>
         </button>
         <ConnectionChip status={status} savedAt={savedAt} progress={progress} onRetry={refresh} />
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col gap-1">
+          <button
+            type="button"
+            onClick={() => setShowSettings(true)}
+            className="flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+          >
+            <GearIcon />
+            Settings
+            {sync.error && <AttentionDot />}
+          </button>
           <button
             type="button"
             onClick={() => setShowHow(true)}
@@ -592,7 +590,6 @@ export default function App() {
             <InfoIcon />
             How to play
           </button>
-          <HeadlightToggle theme={theme} onToggle={toggleTheme} width={72} height={44} />
         </div>
       </aside>
 
@@ -633,7 +630,19 @@ export default function App() {
             >
               <InfoIcon />
             </button>
-            <HeadlightToggle theme={theme} onToggle={toggleTheme} width={68} height={44} />
+            <button
+              type="button"
+              onClick={() => setShowSettings(true)}
+              aria-label={sync.error ? "Settings, sign-in needs attention" : "Settings"}
+              className="glass relative flex size-11 items-center justify-center rounded-full"
+            >
+              <GearIcon size={20} />
+              {sync.error && (
+                <span className="absolute right-0.5 top-0.5">
+                  <AttentionDot />
+                </span>
+              )}
+            </button>
           </div>
         </header>
 
@@ -675,13 +684,35 @@ export default function App() {
 
       <PlateDetail plate={detail} onClose={() => setDetailId(null)} onToggle={handleToggle} />
       <HowToPlay open={showHow} onClose={() => setShowHow(false)} />
+      {/* The reset prompt takes the place of Settings, and cancelling goes back to it. */}
+      <SettingsDialog
+        open={showSettings && !showReset}
+        onClose={() => setShowSettings(false)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        sync={
+          <SyncCard
+            account={sync.account}
+            status={sync.status}
+            error={sync.error}
+            syncedAt={sync.syncedAt}
+            onSignIn={sync.signIn}
+            onSignOut={sync.signOut}
+            onSyncNow={sync.syncNow}
+          />
+        }
+        onReset={() => setShowReset(true)}
+        canReset={passport.found > 0 || trips.trips.length > 0}
+      />
       <ConfirmReset
         open={showReset}
         count={passport.found}
+        synced={Boolean(sync.account)}
         onCancel={() => setShowReset(false)}
         onConfirm={() => {
           trips.resetAll();
           setShowReset(false);
+          setShowSettings(false);
           setJustFound(null);
         }}
       />
@@ -702,6 +733,11 @@ export default function App() {
       )}
     </div>
   );
+}
+
+/** Marks Settings when signing in or syncing needs the player. */
+function AttentionDot() {
+  return <span aria-hidden="true" className="block size-2.5 rounded-full bg-trip-fill" />;
 }
 
 /** What the summary calls a country's places, and its complete ones. */

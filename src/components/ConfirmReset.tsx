@@ -4,23 +4,25 @@ import { WarningIcon } from "./Icons";
 interface ConfirmResetProps {
   open: boolean;
   count: number;
+  /** Signed in, so the reset syncs to the account and its other devices. */
+  synced: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }
 
-/** Clearing the board is destructive and local, so it asks first — every time. */
-export function ConfirmReset({ open, count, onCancel, onConfirm }: ConfirmResetProps) {
+/** Clearing the board is destructive, so it asks first — every time. */
+export function ConfirmReset({ open, count, synced, onCancel, onConfirm }: ConfirmResetProps) {
   return (
     <Modal open={open} onClose={onCancel} labelledBy="reset-title" showClose={false}>
       <div className="flex size-12 items-center justify-center rounded-xl border border-danger-line bg-danger-soft text-danger">
         <WarningIcon size={24} />
       </div>
       <h2 id="reset-title" className="mt-4 text-[22px] font-bold">
-        Clear your passport?
+        Are you sure you want to reset?
       </h2>
       <p className="mt-2.5 text-[14.5px] leading-relaxed text-ink-2">
-        This wipes all {count} {count === 1 ? "plate" : "plates"} in your passport and every trip. It only affects this
-        device, and there is no undo. To start a fresh board for a drive, start a new trip instead.
+        This wipes {count > 0 && `${count === 1 ? "the 1 plate" : `all ${count} plates`} in your passport and `}every trip
+        {synced ? ", here and on every device signed in to your account" : " on this device"}. There is no undo. To start a fresh board for a drive, start a new trip instead.
       </p>
       <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
         <button
