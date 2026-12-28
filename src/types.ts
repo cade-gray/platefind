@@ -17,6 +17,11 @@ export interface Plate {
   stack_order?: number;
   /** Place in the state's latest published count; null when it publishes none. */
   popularity_rank?: number | null;
+  /**
+   * What a specialty plate is for ("military", "college" and so on). Null for a
+   * standard plate, and missing from a list saved before categories existed.
+   */
+  category?: string | null;
 }
 
 /** A plate joined to the local map/colour data we hold for its state. */

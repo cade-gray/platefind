@@ -2,7 +2,7 @@ import { CheckIcon, PlusIcon, StarIcon } from "./Icons";
 import { MatchText } from "./MatchText";
 import { PlateFace } from "./PlateFace";
 import type { PlateHit } from "../lib/search";
-import { plateMeta, plateTitle, type PlateStack } from "../lib/stacks";
+import { plateMeta, plateOwner, plateTitle, type PlateStack } from "../lib/stacks";
 import type { Sighting } from "../hooks/useTrips";
 import type { BoardPlate } from "../types";
 
@@ -15,6 +15,8 @@ interface PlateRowProps {
   describeSighting: (sighting: Sighting) => string;
   onToggle: (id: number) => void;
   onShowDetail: (plate: BoardPlate) => void;
+  /** Listed under its category's heading, which then needn't be repeated. */
+  sectioned?: boolean;
   /** Why a search found this plate, when it did. */
   hit?: PlateHit;
 }
@@ -23,8 +25,10 @@ interface PlateRowProps {
  * One plate with the button that logs it. On a trip, a plate stamped on an
  * earlier trip says where, and the button still counts it for this one.
  */
-export function PlateRow({ stack, plate, onTrip, describeSighting, onToggle, onShowDetail, hit }: PlateRowProps) {
+export function PlateRow({ stack, plate, onTrip, describeSighting, onToggle, onShowDetail, sectioned, hit }: PlateRowProps) {
   const title = plateTitle(stack, plate);
+  const owner = plateOwner(stack, plate);
+  const fullName = title === owner ? title : `${owner} ${title}`;
   const { here, inPassport, newToPassport, firstElsewhere } = plate.log;
   // With no trip running the board is the passport: a plate stamped on a
   // trip is found here too, and only that trip can take it back off.
@@ -43,7 +47,7 @@ export function PlateRow({ stack, plate, onTrip, describeSighting, onToggle, onS
     note = `In your passport · ${describeSighting(firstElsewhere)}`;
     tone = "text-ink-2";
   } else {
-    note = plateMeta(stack, plate) || "Not found yet";
+    note = plateMeta(stack, plate, sectioned) || "Not found yet";
   }
 
   return (
@@ -55,7 +59,7 @@ export function PlateRow({ stack, plate, onTrip, describeSighting, onToggle, onS
       <button
         type="button"
         onClick={() => onShowDetail(plate)}
-        aria-label={`Details for ${stack.name} ${title}`}
+        aria-label={`Details for ${fullName}`}
         className="w-[104px] shrink-0 overflow-hidden rounded-md"
         style={{ containerType: "inline-size" }}
       >
@@ -65,7 +69,8 @@ export function PlateRow({ stack, plate, onTrip, describeSighting, onToggle, onS
         <p className="text-[14.5px] font-bold leading-snug [overflow-wrap:anywhere]">
           {hit?.text === title ? <MatchText hit={hit} /> : title}
         </p>
-        {hit && hit.text !== title && (
+        {/* A match on the issuer's name is already in the line below. */}
+        {hit && hit.text !== title && hit.text !== owner && (
           <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]">
             <MatchText hit={hit} />
           </p>
@@ -84,8 +89,8 @@ export function PlateRow({ stack, plate, onTrip, describeSighting, onToggle, onS
           locked
             ? `${title}: stamped on a trip`
             : here
-              ? `Unmark ${stack.name} ${title}`
-              : `Mark ${stack.name} ${title} as found${onTrip ? " on this trip" : ""}`
+              ? `Unmark ${fullName}`
+              : `Mark ${fullName} as found${onTrip ? " on this trip" : ""}`
         }
         title={locked ? "Stamped on a trip. Open that trip to remove it." : undefined}
         className={`flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${

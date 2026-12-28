@@ -1,6 +1,6 @@
 import { codeForState } from "../data/states";
 import type { BoardPlate } from "../types";
-import { plateTitle, type PlateStack } from "./stacks";
+import { issuerName, type PlateStack } from "./stacks";
 
 /** A plate the search found, and the words on it that matched. */
 export interface PlateHit {
@@ -94,12 +94,12 @@ function nameMatch(stack: PlateStack, needle: string, code: string | null): Rank
   // Guam and the rest have no row of their own, so their shared one says which it is.
   const hits: Ranked<PlateHit>[] = [];
   for (const plate of stack.plates) {
-    const title = plateTitle(stack, plate).normalize("NFC");
-    const ranks = [plate.code && plate.code === code ? 0 : null, nameRank(title, needle), nameRank(plate.state, needle)];
+    const name = issuerName(plate.state).normalize("NFC");
+    const ranks = [plate.code && plate.code === code ? 0 : null, nameRank(name, needle), nameRank(plate.state, needle)];
     const best = ranks.filter((value) => value !== null);
     if (!best.length) continue;
-    const at = locate(fold(title), needle)?.at;
-    hits.push({ plate, text: title, start: at ?? 0, end: at === undefined ? 0 : at + needle.length, rank: Math.min(...best) });
+    const at = locate(fold(name), needle)?.at;
+    hits.push({ plate, text: name, start: at ?? 0, end: at === undefined ? 0 : at + needle.length, rank: Math.min(...best) });
   }
   byRank(hits);
   return hits.length ? { stack, by: "name", hits, rank: hits[0].rank } : null;
