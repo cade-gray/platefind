@@ -25,7 +25,7 @@ import { buildBoard, shownMapView, type Board } from "./lib/board";
 import { loadedPercent } from "./lib/plateProgress";
 import { savedAtLabel } from "./lib/savedAt";
 import { searchRegions, type RegionMatch } from "./lib/search";
-import { plateTitle, type PlateStack as Stack } from "./lib/stacks";
+import { plateOwner, plateTitle, type PlateStack as Stack } from "./lib/stacks";
 import { shortDate, summarize, timeAgo, tripDay } from "./lib/trips";
 import { useMediaQuery } from "./hooks/useMediaQuery";
 import { useNearby } from "./hooks/useNearby";
@@ -216,9 +216,11 @@ export default function App() {
                 : `${plateTitle(toastStack, toastPlate)} found!`,
           detail: justFound?.fresh
             ? "New to your passport"
-            : toastStack.misc || toastStack.found === 1
-              ? toastPlate.design_name
-              : `${toastStack.found} of ${toastStack.total} in ${toastStack.name}`,
+            : toastStack.misc && plateTitle(toastStack, toastPlate) === toastPlate.design_name
+              ? plateOwner(toastStack, toastPlate)
+              : toastStack.misc || toastStack.found === 1
+                ? toastPlate.design_name
+                : `${toastStack.found} of ${toastStack.total} in ${toastStack.name}`,
         }
       : null;
 
