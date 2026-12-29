@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SideNavItems, TabBar, type Tab } from "./components/AppNav";
-import { BoardMap, type MapView } from "./components/BoardMap";
+import { BoardMap } from "./components/BoardMap";
 import { ConfirmReset } from "./components/ConfirmReset";
 import { ConfirmSignOut } from "./components/ConfirmSignOut";
 import { ConnectionBanner, ConnectionChip } from "./components/ConnectionChip";
+import { CountrySwitch } from "./components/CountrySwitch";
 import { HowToPlay } from "./components/HowToPlay";
 import { ChevronDownIcon, CloseIcon, GearIcon, InfoIcon, RoadIcon, SearchIcon, StarIcon } from "./components/Icons";
 import { NearbyStrip } from "./components/NearbyStrip";
@@ -21,7 +22,7 @@ import { StatePlates } from "./components/StatePlates";
 import { SyncCard } from "./components/SyncCard";
 import { TripsView } from "./components/TripsView";
 import { countryOf } from "./data/states";
-import { buildBoard, shownMapView, type Board } from "./lib/board";
+import { COUNTRY_LABEL, buildBoard, type MapView } from "./lib/board";
 import { loadedPercent } from "./lib/plateProgress";
 import { savedAtLabel } from "./lib/savedAt";
 import { searchRegions, type RegionMatch } from "./lib/search";
@@ -40,8 +41,6 @@ type Filter = "all" | "missing" | "found";
 
 /** How long "Not now" keeps the sign-in reminder away. */
 const REMINDER_SNOOZE = 14 * 24 * 60 * 60 * 1000;
-
-const COUNTRY_LABEL: Record<MapView, string> = { all: "All", us: "USA", ca: "Canada", mx: "Mexico" };
 
 /**
  * A state is missing until any of its plates is found, and found from then on.
@@ -80,11 +79,10 @@ export default function App() {
   const nearby = useNearby();
   const reminder = useSnooze("platefind:signInReminder", REMINDER_SNOOZE);
 
-  const [tab, setTab] = useState<Tab>("play");
-  const [mapPassport, setMapPassport] = useState(false);
+  const [pickedTab, setTab] = useState<Tab>("play");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const [country, setCountry] = useState<MapView>("all");
+  const [listCountry, setListCountry] = useState<MapView>("all");
   const [mapView, setMapView] = useState<MapView>("us");
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<number | null>(null);
@@ -92,6 +90,11 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showReset, setShowReset] = useState(false);
   const wide = useMediaQuery("(min-width: 1024px)");
+  // The desktop has the map on the Play tab, beside the list, so there one
+  // switch sets the country for both. A phone's map and list keep their own.
+  const tab: Tab = wide && pickedTab === "map" ? "play" : pickedTab;
+  const country = wide ? mapView : listCountry;
+  const setCountry = wide ? setMapView : setListCountry;
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // With a trip running you play its board; without one, the passport itself.
@@ -100,7 +103,6 @@ export default function App() {
     () => (activeTrip ? buildBoard(plates, logFor, "passport") : board),
     [plates, logFor, activeTrip, board],
   );
-  const mapBoard = activeTrip && !mapPassport ? board : passport;
 
   const plateById = useMemo(() => new Map<number, Plate>(plates.map((plate) => [plate.id, plate])), [plates]);
   const tripName = useCallback(
@@ -128,9 +130,6 @@ export default function App() {
     setMapView((view) => (view === "all" ? view : here));
   }, [nearby.code]);
 
-  // A new trip starts on its own board's map.
-  useEffect(() => setMapPassport(false), [activeTrip?.id]);
-
   const nearbyCodes = useMemo(() => new Set(nearby.codes), [nearby.codes]);
   const scoped = useMemo(
     () => (country === "all" ? board.stacks : board.stacks.filter((stack) => stack.country === country)),
@@ -140,6 +139,14 @@ export default function App() {
   const visible = useMemo(
     () => matched.map((match) => matchInFilter(match, filter)).filter((match) => match !== null),
     [matched, filter],
+  );
+  // A search that comes up empty in the picked country may match in another.
+  const elsewhere = useMemo(
+    () =>
+      country !== "all" && query.trim() !== "" && visible.length === 0
+        ? searchRegions(board.stacks, query).filter((match) => matchInFilter(match, filter)).length
+        : 0,
+    [board.stacks, country, query, visible, filter],
   );
   const named = visible.filter((match) => match.by === "name");
   const onPlates = visible.filter((match) => match.by === "plates");
@@ -382,12 +389,13 @@ export default function App() {
         </section>
       )}
 
+      {wide && <CountrySwitch countries={board.countries} view={mapView} onView={setMapView} />}
+
       {wide && (
         <section className="rounded-3xl border border-line bg-surface p-5">
           <BoardMap
             board={board}
             view={mapView}
-            onView={setMapView}
             nearbyCodes={nearbyCodes}
             onSelect={showStackByCode}
             trip={Boolean(activeTrip)}
@@ -402,19 +410,19 @@ export default function App() {
         its label, so switching country (2-digit counts in Canada, 3-digit in the
         US) never changes a control's width or moves the rows.
       */}
-      <div className="mt-1 flex flex-col gap-2 lg:max-w-[720px] lg:flex-row lg:items-stretch">
-        {multiCountry && (
-          <div className="grid grid-cols-4 gap-1 rounded-2xl border border-line bg-surface-2 p-1 lg:w-[300px] lg:shrink-0">
+      <div className="mt-1 flex flex-col gap-2 lg:max-w-[420px]">
+        {!wide && multiCountry && (
+          <div className="grid grid-cols-4 gap-1 rounded-2xl border border-line bg-surface-2 p-1">
             {(["all", "us", "ca", "mx"] as const)
               .filter((key) => key === "all" || board.countries[key].total > 0)
               .map((key) => (
                 <button
                   key={key}
                   type="button"
-                  onClick={() => setCountry(key)}
-                  aria-pressed={country === key}
+                  onClick={() => setListCountry(key)}
+                  aria-pressed={listCountry === key}
                   className={`h-11 min-w-0 rounded-xl text-[13px] font-semibold transition-colors ${
-                    country === key ? "bg-surface-3 text-ink shadow-sm" : "text-ink-2 hover:text-ink"
+                    listCountry === key ? "bg-surface-3 text-ink shadow-sm" : "text-ink-2 hover:text-ink"
                   }`}
                 >
                   {COUNTRY_LABEL[key]}
@@ -476,8 +484,19 @@ export default function App() {
                   : "No regions left to find"}
             </h3>
             <p className="mt-2 max-w-sm text-sm text-ink-2">
-              Try a state or province, a slogan like “Live Free or Die”, or clear the filters.
+              {elsewhere > 0
+                ? `${elsewhere} ${elsewhere === 1 ? "region matches" : "regions match"} in other countries.`
+                : "Try a state or province, a slogan like “Live Free or Die”, or clear the filters."}
             </p>
+            {elsewhere > 0 && (
+              <button
+                type="button"
+                onClick={() => setCountry("all")}
+                className="mt-4 flex h-11 items-center rounded-full bg-accent px-4 text-sm font-semibold text-accent-ink"
+              >
+                Search all countries
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -485,7 +504,7 @@ export default function App() {
                 setFilter("all");
                 setCountry("all");
               }}
-              className="mt-4 flex h-11 items-center rounded-full border border-line-2 px-4 text-sm font-semibold transition-colors hover:bg-surface-2"
+              className={`flex h-11 items-center rounded-full border border-line-2 px-4 text-sm font-semibold transition-colors hover:bg-surface-2 ${elsewhere > 0 ? "mt-2" : "mt-4"}`}
             >
               Clear search and filters
             </button>
@@ -496,50 +515,22 @@ export default function App() {
   );
 
   const map = (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[28px] font-bold">Map</h1>
-        {activeTrip && (
-          <div className="flex gap-0.5 rounded-full border border-line bg-surface-2 p-1" role="group" aria-label="Which plates to show">
-            {[
-              { passport: false, label: "This trip" },
-              { passport: true, label: "Passport" },
-            ].map((option) => (
-              <button
-                key={option.label}
-                type="button"
-                onClick={() => setMapPassport(option.passport)}
-                aria-pressed={mapPassport === option.passport}
-                className={`h-9 rounded-full px-4 text-[13.5px] font-semibold transition-colors ${
-                  mapPassport === option.passport ? "bg-ink text-bg" : "text-ink-2 hover:text-ink"
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <section className="rounded-3xl border border-line bg-surface p-4 sm:p-5">
+    <div className="flex grow flex-col gap-3">
+      <h1 className="sr-only">Map</h1>
+      <CountrySwitch countries={board.countries} view={mapView} onView={setMapView} />
+      {/* Edge to edge, so the map gets every pixel of the phone's width. */}
+      <section className="-mx-4 flex grow flex-col border-y border-line bg-surface py-3">
         <BoardMap
-          board={mapBoard}
+          board={board}
           view={mapView}
-          onView={setMapView}
           nearbyCodes={nearbyCodes}
           onSelect={showStackByCode}
-          trip={mapBoard === board && Boolean(activeTrip)}
+          trip={Boolean(activeTrip)}
           loading={status === "loading"}
           progress={progress}
+          fill
         />
       </section>
-
-      <MapSummary
-        board={mapBoard}
-        view={shownMapView(mapView, mapBoard.countries)}
-        label={mapBoard === board && activeTrip ? `${activeTrip.name} · Day ${tripDay(activeTrip)}` : "Passport"}
-        trip={mapBoard === board && Boolean(activeTrip)}
-      />
     </div>
   );
 
@@ -565,10 +556,11 @@ export default function App() {
     />
   );
 
-  const withPanel = tab === "play" || tab === "map";
+  // The phone's map tab is exactly one screen: the map takes what the rest leaves.
+  const fitScreen = tab === "map";
 
   return (
-    <div className="min-h-screen bg-bg lg:flex">
+    <div className={`bg-bg lg:flex ${fitScreen ? "flex min-h-dvh flex-col" : "min-h-screen"}`}>
       <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col gap-6 border-r border-line px-4 py-6 lg:flex">
         <div className="px-2">
           <PlateMark />
@@ -614,7 +606,7 @@ export default function App() {
         </div>
       </aside>
 
-      <div className="min-w-0 grow">
+      <div className={`min-w-0 grow ${fitScreen ? "flex flex-col" : ""}`}>
         <header className="flex items-center justify-between gap-2 px-4 pb-1 pt-[calc(14px+env(safe-area-inset-top))] lg:hidden">
           <button
             type="button"
@@ -669,9 +661,15 @@ export default function App() {
 
         <ConnectionBanner status={status} savedAt={savedAt} onRetry={refresh} />
 
-        <main className="mx-auto max-w-[1320px] px-4 pb-[calc(110px+env(safe-area-inset-bottom))] pt-3 lg:px-10 lg:pb-12 lg:pt-8">
-          <div className="flex items-start gap-8">
-            <div className="min-w-0 grow">
+        <main
+          className={`mx-auto max-w-[1320px] px-4 pt-3 lg:px-10 lg:pb-12 lg:pt-8 ${
+            fitScreen
+              ? "flex w-full grow flex-col pb-[calc(90px+env(safe-area-inset-bottom))]"
+              : "pb-[calc(110px+env(safe-area-inset-bottom))]"
+          }`}
+        >
+          <div className={fitScreen ? "flex grow" : "flex items-start gap-8"}>
+            <div className={`min-w-0 grow ${fitScreen ? "flex flex-col" : ""}`}>
               {tab === "play" && play}
               {tab === "map" && map}
               {tab === "trips" && <div className="mx-auto max-w-[640px]">{tripsView}</div>}
@@ -682,10 +680,10 @@ export default function App() {
                 </div>
               )}
             </div>
-            {wide && withPanel && desktopPanel}
+            {wide && tab === "play" && desktopPanel}
           </div>
 
-          <footer className="mt-10 flex flex-col gap-1.5 border-t border-line pt-5 text-[13px] text-ink-3 sm:flex-row sm:items-center sm:justify-between">
+          <footer className={`mt-10 flex-col gap-1.5 border-t border-line pt-5 text-[13px] text-ink-3 sm:flex-row sm:items-center sm:justify-between ${fitScreen ? "hidden" : "flex"}`}>
             <span>
               Plate list cached on this device {savedAtLabel(savedAt)} ·{" "}
               {sync.account ? (
@@ -774,41 +772,4 @@ export default function App() {
 /** Marks Settings when signing in or syncing needs the player. */
 function AttentionDot() {
   return <span aria-hidden="true" className="block size-2.5 rounded-full bg-trip-fill" />;
-}
-
-/** What the summary calls a country's places, and its complete ones. */
-const PLACE_NOUN: Record<MapView, { many: string; one: string }> = {
-  all: { many: "states & provinces", one: "state" },
-  us: { many: "states", one: "state" },
-  ca: { many: "provinces & territories", one: "province" },
-  mx: { many: "states", one: "state" },
-};
-
-/** The progress card under the map, for whichever country the map is showing. */
-function MapSummary({ board, view, label, trip }: { board: Board; view: MapView; label: string; trip: boolean }) {
-  const tally = board.countries[view];
-  const { found, total } = tally.places;
-  const noun = PLACE_NOUN[view];
-  const heading = view === "all" ? label : `${label} · ${COUNTRY_LABEL[view]}`;
-  return (
-    <section className="rounded-3xl border border-line bg-surface p-4 sm:p-5">
-      <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-accent">{heading}</p>
-      <p className="mt-1.5 flex items-baseline gap-2">
-        <span className="font-display text-[34px] font-bold leading-none tabular-nums">{found}</span>
-        <span className="text-[14px] text-ink-2">of {total} {noun.many}</span>
-      </p>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-3">
-        <div
-          className="h-full rounded-full bg-accent"
-          style={{ width: `${total ? (found / total) * 100 : 0}%`, transition: "width .35s ease" }}
-        />
-      </div>
-      <p className="mt-3 text-[13px] text-ink-2">
-        {tally.found} {tally.found === 1 ? "plate" : "plates"}
-        {trip
-          ? ` this trip · ${tally.fresh} new to your passport`
-          : ` in your passport · ${tally.places.complete} ${noun.one}${tally.places.complete === 1 ? "" : "s"} complete`}
-      </p>
-    </section>
-  );
 }

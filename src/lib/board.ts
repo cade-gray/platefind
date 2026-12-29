@@ -98,8 +98,10 @@ export function buildBoard(plates: Plate[], logFor: (id: number) => PlateLog, mo
   };
 }
 
-/** Which map the map tab shows: one country, or all of North America. */
+/** What the map and list show: one country, or all of North America. */
 export type MapView = "all" | "us" | "ca" | "mx";
+
+export const COUNTRY_LABEL: Record<MapView, string> = { all: "All", us: "USA", ca: "Canada", mx: "Mexico" };
 
 /** The map a view actually draws: a country with no plates falls back like the map does. */
 export function shownMapView(view: MapView, countries: Board["countries"]): MapView {

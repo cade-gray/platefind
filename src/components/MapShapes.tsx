@@ -3,6 +3,8 @@ import { shapeLabel } from "../lib/shapeLabel";
 export interface MapShapesProps {
   /** Code -> SVG path, already projected into the map's viewBox. */
   paths: Record<string, string>;
+  /** Code -> SVG transform, for shapes a layout moves from where they were projected. */
+  transforms?: Record<string, string>;
   /** Codes with at least one plate spotted. */
   found: Set<string>;
   /** Codes with every plate in their stack spotted. */
@@ -22,7 +24,7 @@ export interface MapShapesProps {
  * behave identically: tap or Enter/Space opens its stack, plates missing from
  * the list are dimmed and inert, and "nearby" gets its own highlight.
  */
-export function MapShapes({ paths, found, complete, fresh, nearby, available, onSelect }: MapShapesProps) {
+export function MapShapes({ paths, transforms, found, complete, fresh, nearby, available, onSelect }: MapShapesProps) {
   return (
     <g>
       {/* Partly found places get diagonal stripes over their green, so they read
@@ -39,6 +41,7 @@ export function MapShapes({ paths, found, complete, fresh, nearby, available, on
           key={code}
           className="state-shape"
           d={paths[code]}
+          transform={transforms?.[code]}
           data-found={found.has(code)}
           data-complete={complete?.has(code) ?? false}
           data-fresh={fresh?.has(code) ?? false}
