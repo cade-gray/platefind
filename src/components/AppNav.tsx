@@ -40,11 +40,11 @@ export function TabBar({ tab, onTab }: NavProps) {
   );
 }
 
-/** The desktop's side menu items. */
+/** The desktop's side menu items. No Map: there the map is on the Play tab. */
 export function SideNavItems({ tab, onTab }: NavProps) {
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
-      {TABS.map(({ key, label, icon }) => (
+      {TABS.filter(({ key }) => key !== "map").map(({ key, label, icon }) => (
         <button
           key={key}
           type="button"

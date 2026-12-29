@@ -6,8 +6,9 @@ On a road trip, the game is to spot a license plate from every US state before
 the trip ends. PlateFind is the scorecard for all of North America: the fifty
 states plus D.C., Canada's ten provinces and three territories, and Mexico's 31
 states plus Mexico City -- what is printed on each plate, and how far you have
-got. The map has All / USA / Canada / Mexico tabs, each showing its own count,
-and the trip card breaks the total down the same way.
+got. A USA / Canada / Mexico / All switch picks what the map shows. On a desktop
+the map sits on the Play tab and that one switch sets the list too; a phone has a
+Map tab, sized to fit the screen, and the list keeps its own switch.
 
 - React 19 + Vite, styled with Tailwind CSS v4
 - Plate data comes from the Go API at `api.platefind.app`
@@ -55,8 +56,8 @@ npm run lint
 - **Nearby** (`src/hooks/useNearby.ts`) watches the device's location, works out
   which state or province you are in by point-in-polygon against coarse
   outlines, and lists it plus everything it borders, across both of the US's
-  land borders. On a single-country tab the map switches to whichever country
-  you are in. It runs entirely on-device, so it keeps working out of signal too.
+  land borders. While it shows a single country, the map switches to whichever one
+  you are in, and on a desktop the list goes with it. It runs entirely on-device, so it keeps working out of signal too.
 
 ### Generated map data
 

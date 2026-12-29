@@ -3,7 +3,7 @@ import { STATE_PATHS } from "../data/usMap";
 import { shapeLabel } from "../lib/shapeLabel";
 import { MapShapes } from "./MapShapes";
 
-type UsMapProps = Omit<Parameters<typeof MapShapes>[0], "paths">;
+type UsMapProps = Omit<Parameters<typeof MapShapes>[0], "paths" | "transforms">;
 
 /**
  * Eight states are too small to hit on a real map, so they also get a labelled
@@ -25,36 +25,44 @@ const CALLOUT_X = 910;
 const CALLOUT_W = 62;
 const CALLOUT_H = 26;
 
+/**
+ * A phone is narrow and tall, so there the lower 48 take the whole width, and
+ * Alaska, Hawaii and the small states' tags go in the room underneath. The tags
+ * are too far from their states for leader lines, and big enough for a thumb.
+ */
+const PHONE_VIEWBOX = "65 30 789 669";
+const PHONE_MOVES = { AK: "translate(63 146)", HI: "translate(75 124)" };
+const PHONE_TAG = { x: 430, y: 540, w: 98, h: 72, gap: 9, columns: 4 };
+
 export function UsMap({ found, complete, fresh, nearby, available, onSelect }: UsMapProps) {
-  // Below tablet width the callout tags would render at about four pixels of
-  // type, so the map crops to the mainland and the list handles the small ones.
+  // Below tablet width the Atlantic tags would render at about four pixels of
+  // type, so the phone has a layout of its own.
   const roomForCallouts = useMediaQuery("(min-width: 768px)");
-  const width = roomForCallouts ? 1000 : 870;
+  const calloutProps = (code: string) => ({
+    className: "callout",
+    "data-found": found.has(code),
+    "data-complete": complete?.has(code) ?? false,
+    "data-fresh": fresh?.has(code) ?? false,
+    onClick: available.has(code) ? () => onSelect(code) : undefined,
+    style: { cursor: available.has(code) ? "pointer" : "default" },
+  });
 
   return (
     <svg
-      viewBox={`0 0 ${width} 560`}
+      viewBox={roomForCallouts ? "0 0 1000 560" : PHONE_VIEWBOX}
       className="block h-auto w-full"
       role="group"
       aria-label="Map of the United States showing which plates you have found"
     >
-      <MapShapes paths={STATE_PATHS} found={found} complete={complete} fresh={fresh} nearby={nearby} available={available} onSelect={onSelect} />
+      <MapShapes paths={STATE_PATHS} transforms={roomForCallouts ? undefined : PHONE_MOVES} found={found} complete={complete} fresh={fresh} nearby={nearby} available={available} onSelect={onSelect} />
 
-      {roomForCallouts && (
+      {roomForCallouts ? (
         <g>
           <text x={CALLOUT_X + CALLOUT_W / 2} y={96} className="fill-ink-3 text-[10px] font-bold tracking-[0.11em]" textAnchor="middle">
             SMALL STATES
           </text>
           {CALLOUTS.map(({ code, from, y }) => (
-            <g
-              key={code}
-              className="callout"
-              data-found={found.has(code)}
-              data-complete={complete?.has(code) ?? false}
-              data-fresh={fresh?.has(code) ?? false}
-              onClick={available.has(code) ? () => onSelect(code) : undefined}
-              style={{ cursor: available.has(code) ? "pointer" : "default" }}
-            >
+            <g key={code} {...calloutProps(code)}>
               <title>{shapeLabel(code, found, available, complete)}</title>
               <line className="callout-line" x1={from[0]} y1={from[1]} x2={CALLOUT_X} y2={y} />
               <rect
@@ -70,6 +78,23 @@ export function UsMap({ found, complete, fresh, nearby, available, onSelect }: U
               </text>
             </g>
           ))}
+        </g>
+      ) : (
+        <g>
+          {CALLOUTS.map(({ code }, index) => {
+            const { w, h, gap, columns } = PHONE_TAG;
+            const x = PHONE_TAG.x + (index % columns) * (w + gap);
+            const y = PHONE_TAG.y + Math.floor(index / columns) * (h + gap);
+            return (
+              <g key={code} {...calloutProps(code)}>
+                <title>{shapeLabel(code, found, available, complete)}</title>
+                <rect className="callout-box" x={x} y={y} width={w} height={h} rx={14} />
+                <text className="callout-label" x={x + w / 2} y={y + h / 2} style={{ fontSize: 30 }}>
+                  {code}
+                </text>
+              </g>
+            );
+          })}
         </g>
       )}
     </svg>

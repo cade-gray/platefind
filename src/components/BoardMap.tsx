@@ -6,14 +6,9 @@ import { UsMap } from "./UsMap";
 import { shownMapView, type Board, type MapView } from "../lib/board";
 import type { PlateProgress } from "../lib/plateProgress";
 
-export type { MapView };
-
-const MAP_VIEW_LABEL: Record<MapView, string> = { all: "All", us: "USA", ca: "Canada", mx: "Mexico" };
-
 interface BoardMapProps {
   board: Board;
   view: MapView;
-  onView: (view: MapView) => void;
   nearbyCodes: Set<string>;
   onSelect: (code: string) => void;
   /** Trip boards colour a passport first in amber. */
@@ -21,12 +16,13 @@ interface BoardMapProps {
   loading: boolean;
   /** A download in flight: how many plates are in so far. */
   progress: PlateProgress | null;
+  /** Fill the height the parent leaves, for the phone's map tab, instead of a fixed one. */
+  fill?: boolean;
 }
 
-/** Country tabs, the map, and its legend. Tapping a place opens its plates. */
-export function BoardMap({ board, view, onView, nearbyCodes, onSelect, trip, loading, progress }: BoardMapProps) {
+/** The map and its legend. Tapping a place opens its plates. */
+export function BoardMap({ board, view, nearbyCodes, onSelect, trip, loading, progress, fill = false }: BoardMapProps) {
   const { countries } = board;
-  const multi = countries.ca.total > 0 || countries.mx.total > 0;
   const shown = shownMapView(view, countries);
   const available = new Set(board.stackByCode.keys());
   const props = {
@@ -39,52 +35,27 @@ export function BoardMap({ board, view, onView, nearbyCodes, onSelect, trip, loa
   };
 
   return (
-    <div>
-      {multi && (
-        <div
-          role="tablist"
-          aria-label="Which map to show"
-          className="mb-3 flex w-full gap-1 rounded-2xl border border-line bg-surface-2 p-1"
-        >
-          {(["us", "ca", "mx", "all"] as const)
-            .filter((key) => key === "all" || key === "us" || countries[key].total > 0)
-            .map((key) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={view === key}
-                onClick={() => onView(key)}
-                className={`flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-1 text-[13.5px] font-semibold transition-colors ${
-                  view === key ? "bg-surface-3 text-ink shadow-sm" : "text-ink-2 hover:text-ink"
-                }`}
-              >
-                {MAP_VIEW_LABEL[key]}
-                <span className="hidden font-display text-[12px] font-bold tabular-nums text-ink-3 sm:inline">
-                  {countries[key].found}/{countries[key].total}
-                </span>
-              </button>
-            ))}
-        </div>
-      )}
-
+    <div className={fill ? "flex grow flex-col" : undefined}>
       {loading ? (
-        <div className="mb-3">
+        <div className={`mb-3 ${fill ? "px-4" : ""}`}>
           <PlateLoading progress={progress} />
         </div>
       ) : (
         board.plates.length === 0 && (
-          <p className="mb-3 text-[12.5px] font-semibold text-ink-3">No plate list available yet.</p>
+          <p className={`mb-3 text-[12.5px] font-semibold text-ink-3 ${fill ? "px-4" : ""}`}>No plate list available yet.</p>
         )
       )}
 
       {/* The map draws straight away, and each place lights up once its plates
-          arrive. A fixed-height frame: each country's map is a different shape,
-          so the map fits inside it, and the legend and cards below stay put. */}
+          arrive. Each country's map is a different shape, so the map fits inside
+          a frame whose height doesn't depend on it, and what is below stays put.
+          Filling, the frame is whatever the screen has left; the map is
+          positioned over it so its own size can never make the page scroll. The
+          minimum is for screens too short to give it a usable share. */}
       <div
-        role="tabpanel"
-        aria-label={{ all: "North America", us: "USA", ca: "Canada", mx: "Mexico" }[shown]}
-        className="h-[300px] sm:h-[420px] lg:h-[480px] [&>svg]:mx-auto [&>svg]:h-full! [&>svg]:max-h-none! [&>svg]:w-full!"
+        className={`[&>svg]:mx-auto [&>svg]:h-full! [&>svg]:max-h-none! [&>svg]:w-full! ${
+          fill ? "relative min-h-[220px] grow landscape:min-h-[300px] [&>svg]:absolute [&>svg]:inset-0" : "h-[480px]"
+        }`}
       >
         {shown === "mx" ? (
           <MexicoMap {...props} />
@@ -97,7 +68,9 @@ export function BoardMap({ board, view, onView, nearbyCodes, onSelect, trip, loa
         )}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] font-semibold text-ink-2">
+      <div
+        className={`mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] font-semibold text-ink-2 ${fill ? "justify-center px-4" : ""}`}
+      >
         {/* Trip boards stripe and fill places the same way as the passport, so
             both keys list every kind; a trip adds its passport firsts. */}
         <Swatch className="bg-accent" label="All plates" />
