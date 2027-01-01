@@ -105,7 +105,7 @@ export function StatePlates({
             {stack.name}
           </h2>
           <p className="mt-0.5 text-[13px] text-ink-2">
-            {stack.sub ?? `${stack.total} ${stack.total === 1 ? "plate" : "plates"}${hits.length ? "" : " · standard plate first"}`}
+            {stack.sub ?? `${stack.total} ${stack.total === 1 ? "plate" : "plates"}`}
           </p>
         </div>
         {onClose && (
