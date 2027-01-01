@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { useScrollLock } from "../hooks/useScrollLock";
 
 interface SheetProps {
   onClose: () => void;
@@ -18,24 +19,23 @@ export function Sheet({ onClose, labelledBy, children }: SheetProps) {
   const backdrop = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const handle = useRef<HTMLDivElement>(null);
+  // Kept in a ref so a parent re-render, which makes a new onClose, does not
+  // rerun the effects and pull focus off the control being used.
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
   }, [onClose]);
 
+  useScrollLock();
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") close.current();
     };
     document.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     panel.current?.focus();
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
-    };
-  }, [onClose]);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   // Drag-to-dismiss. The grabber always drags; the rest of the sheet only drags
   // when it is already scrolled to the top and the finger moves down, so scrolling

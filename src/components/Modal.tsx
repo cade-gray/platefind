@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { useScrollLock } from "../hooks/useScrollLock";
 import { CloseIcon } from "./Icons";
 
 interface ModalProps {
@@ -17,19 +18,16 @@ export function Modal({ open, onClose, labelledBy, children, showClose = true }:
   const close = useRef(onClose);
   close.current = onClose;
 
+  useScrollLock(open);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") close.current();
     };
     document.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     panel.current?.focus();
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
   if (!open) return null;
