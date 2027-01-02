@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useKeyboardOpen } from "../hooks/useKeyboardOpen";
 import { MapIcon, PassportIcon, PlateIcon, RoadIcon } from "./Icons";
 
 export type Tab = "play" | "map" | "trips" | "passport";
@@ -15,12 +16,20 @@ interface NavProps {
   onTab: (tab: Tab) => void;
 }
 
-/** The phone's tab bar: glass, floating over the bottom of the board. */
+/**
+ * The phone's tab bar: glass, floating over the bottom of the board. It steps
+ * aside while the keyboard is up, or it would ride on top of it. Its return is
+ * delayed so the keyboard is gone first, and so the tap that closed the keyboard
+ * can't land on a tab that appeared under the finger.
+ */
 export function TabBar({ tab, onTab }: NavProps) {
+  const keyboardOpen = useKeyboardOpen();
   return (
     <nav
       aria-label="Main"
-      className="glass fixed inset-x-4 bottom-[calc(12px+env(safe-area-inset-bottom))] z-30 grid h-[66px] grid-cols-4 rounded-[33px] p-1.5 lg:hidden"
+      className={`glass fixed inset-x-4 bottom-[calc(12px+env(safe-area-inset-bottom))] z-30 grid h-[66px] grid-cols-4 rounded-[33px] p-1.5 lg:hidden ${
+        keyboardOpen ? "invisible opacity-0" : "transition-[opacity,visibility] delay-300 duration-150"
+      }`}
     >
       {TABS.map(({ key, label, icon }) => (
         <button
