@@ -69,7 +69,7 @@ export function NearbyStrip({ nearby, stackFor, onOpenStack }: NearbyStripProps)
   return (
     <div>
       {label}
-      <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+      <div className="mt-2 flex flex-wrap gap-2">
         {entries.map(({ code, stack }) => (
           <button
             key={code}
