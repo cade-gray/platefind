@@ -18,6 +18,10 @@ const STEPS = [
     title: "Fill your plate passport",
     body: "Every plate you log, on a trip or not, lands in your passport for good. A gold star marks a plate that is new to it.",
   },
+  {
+    title: "Sign in to keep your plates",
+    body: "You can play without an account, but your plates are only saved in this browser. Sign in or create an account in Settings and they’ll be there when you switch devices.",
+  },
 ];
 
 interface HowToPlayProps {
